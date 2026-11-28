@@ -1,5 +1,5 @@
 import { SCHEMA_VERSION, type DependencyComponent, type Finding, type ScannerContext, type ScannerPlugin, type ScannerResult, type Severity } from '../../core/types.js';
-import { discoverDependencies } from '../../dependencies/discover.js';
+import { discoverDependencies, discoverDependencyInputPaths } from '../../dependencies/discover.js';
 import { satisfiesSimpleRange } from '../../dependencies/versions.js';
 import { cyclonedxSbom } from '../../sbom/generate.js';
 import { loadVulnerabilityDatabase, vulnerabilitiesFor } from '../../vulnerabilities/database.js';
@@ -47,6 +47,7 @@ export class DependencyScanner implements ScannerPlugin {
       if (!selected) throw new Error(`Unknown service for dependency scan: ${requestedService}`);
       serviceRoot = selected.root;
     }
+    const dependencyInputs = await discoverDependencyInputPaths(resolve(context.repository.root, serviceRoot));
     const snapshot = await discoverDependencies(context.repository.root, detectedAt, serviceRoot);
     const enriched = await enrichDependencyMetadata(context.repository.root, snapshot.components, { serviceRoot, offline: context.config.offline.enabled });
     const components = enriched.filter((item) => context.config.dependencies.includeDev || !item.dev);
@@ -105,7 +106,7 @@ export class DependencyScanner implements ScannerPlugin {
     }
 
     const unique = [...new Map(findings.map((item) => [item.fingerprint, item])).values()];
-    const baseMetadata = { scannerVersion: this.version, serviceRoot: serviceRoot || '.', componentCount: components.length, npmComponents: components.filter((item) => item.ecosystem === 'npm').length, pypiComponents: components.filter((item) => item.ecosystem === 'pypi').length, mavenComponents: components.filter((item) => item.ecosystem === 'maven').length, nugetComponents: components.filter((item) => item.ecosystem === 'nuget').length, conanComponents: components.filter((item) => item.ecosystem === 'conan').length, vcpkgComponents: components.filter((item) => item.ecosystem === 'vcpkg').length, cargoComponents: components.filter((item) => item.ecosystem === 'cargo').length, goComponents: components.filter((item) => item.ecosystem === 'go').length };
+    const baseMetadata = { scannerVersion: this.version, serviceRoot: serviceRoot || '.', dependencyInputCount: dependencyInputs.length, componentCount: components.length, npmComponents: components.filter((item) => item.ecosystem === 'npm').length, pypiComponents: components.filter((item) => item.ecosystem === 'pypi').length, mavenComponents: components.filter((item) => item.ecosystem === 'maven').length, nugetComponents: components.filter((item) => item.ecosystem === 'nuget').length, conanComponents: components.filter((item) => item.ecosystem === 'conan').length, vcpkgComponents: components.filter((item) => item.ecosystem === 'vcpkg').length, cargoComponents: components.filter((item) => item.ecosystem === 'cargo').length, goComponents: components.filter((item) => item.ecosystem === 'go').length };
     const ids = (type: string) => unique.filter((item) => item.type === type).map((item) => item.id);
     const evidence = [
       { schemaVersion: SCHEMA_VERSION, id: stableId('evidence', `${context.repository.commitSha}|sbom|${detectedAt}`), type: 'sbom.generated', scanner: this.id, repository: context.repository.repository, commitSha: context.repository.commitSha, branch: context.repository.branch, generatedAt: detectedAt, findingIds: [], metadata: { ...baseMetadata, format: 'CycloneDX 1.5', componentCount: components.length, bomBytes: JSON.stringify(cyclonedxSbom(context.repository, components, detectedAt)).length } },

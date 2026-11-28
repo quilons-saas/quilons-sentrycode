@@ -1,12 +1,13 @@
-import test from 'node:test';
+import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { DEFAULT_CONFIG } from '../src/config/defaults.js';
 import { runScan } from '../src/core/engine.js';
 import type { ScannerContext, ScannerPlugin } from '../src/core/types.js';
 import type { RunnerJobResponseV1 } from '../src/execution/contracts.js';
+import { snapshotRepository } from '../src/execution/snapshot.js';
 import { sha256 } from '../src/execution/contracts.js';
 import { GovernedAnalyzerScanner, type GovernedAnalyzerRunner } from '../src/scanners/managed/adapter.js';
 import { validateGovernedAnalyzerDescriptor } from '../src/scanners/managed/contracts.js';
@@ -16,9 +17,20 @@ const digest = 'a'.repeat(64);
 const imageRef = `registry.example/scanner@sha256:${digest}`;
 const descriptor = {
   id: 'bandit', version: '1.0.0', stepId: 'bandit', imageRef,
-  output: 'bandit.sarif.json', toolName: 'Bandit', acceptedExitCodes: [0, 1]
+  output: 'bandit.sarif.json', toolName: 'Bandit', acceptedExitCodes: [0, 1], applicableFileGlobs: ['**/*.py']
 };
 const at = '2026-10-20T07:00:00Z';
+let fixtureRoot: string;
+let fixtureDigest: string;
+before(async () => {
+  fixtureRoot = await mkdtemp(join(tmpdir(), 'sc-managed-coverage-'));
+  await mkdir(join(fixtureRoot, 'code'));
+  await writeFile(join(fixtureRoot, 'code/example.py'), 'print(1)');
+  await writeFile(join(fixtureRoot, 'code/other.py'), 'print(2)');
+  await writeFile(join(fixtureRoot, 'README.md'), 'fixture');
+  fixtureDigest = (await snapshotRepository(fixtureRoot, config())).digest;
+});
+after(async () => { if (fixtureRoot) await rm(fixtureRoot, { recursive: true, force: true }); });
 
 function config() {
   const value = structuredClone(DEFAULT_CONFIG);
@@ -29,11 +41,11 @@ function config() {
   return value;
 }
 function context(): ScannerContext {
-  return { repository: { root: '/tmp/sentrycode-fixture', repository: 'demo', commitSha: 'abc123', branch: 'main', isDirty: false }, config: config(), now: () => new Date(at) };
+  return { repository: { root: fixtureRoot, repository: 'demo', commitSha: 'abc123', branch: 'main', isDirty: false }, config: config(), now: () => new Date(at) };
 }
 function sarif(runId: string, findings = true): object {
   return { version: '2.1.0', runs: [{
-    tool: { driver: { name: 'Bandit' } }, properties: { sentrycodeRunId: runId, commitSha: 'abc123', coverageState: 'complete', analyzedFiles: 2, analyzedProjects: 1, excludedFiles: 0 },
+    tool: { driver: { name: 'Bandit' } }, properties: { sentrycodeRunId: runId, commitSha: 'abc123', coverageState: 'complete', analyzedFiles: 2, analyzedProjects: 1, excludedFiles: 1, coverageContract: 'sentrycode.file-coverage.v1', coverageFiles: [{path:'code/example.py',state:'analyzed'},{path:'code/other.py',state:'analyzed'},{path:'README.md',state:'excluded',reason:'non-Python documentation'}] },
     results: findings ? [{ ruleId: 'B602', level: 'error', message: { text: 'Possible shell injection' },
       locations: [{ physicalLocation: { artifactLocation: { uri: 'code/example.py' }, region: { startLine: 8 } } }],
       properties: { cwe: 'CWE-78', securitySeverity: 9.2, confidence: 'HIGH' }
@@ -46,7 +58,7 @@ function response(runId: string, mutations: Partial<RunnerJobResponseV1> = {}, p
   return {
     schemaVersion: 1, runId, profileId: 'bandit-governed', scope: { tenant: 'tenant1', project: 'project1' },
     outcome: 'completed', cleanupConfirmed: true, profileVersion: 'bandit-profile@1',
-    inputDigest: 'b'.repeat(64), profileDigest: 'c'.repeat(64), rulesIdentity: 'bandit-rules:v1',
+    inputDigest: fixtureDigest, profileDigest: 'c'.repeat(64), rulesIdentity: 'bandit-rules:v1',
     steps: [{ stepId: 'bandit', imageRef, imageDigest: digest, exitCode: 1, outcome: 'completed' }],
     artifacts: [{ name: 'bandit.sarif.json', sha256: sha256(bytes), bytes: bytes.length, contentBase64: bytes.toString('base64') }],
     events: [], ...mutations
@@ -123,7 +135,6 @@ test('managed SARIF rejects unsafe paths, missing results, unknown severity and 
 
 test('zero-file and partial analysis never become clean coverage', async () => {
   for (const coverage of [
-    { coverageState: 'complete', analyzedFiles: 0, analyzedProjects: 1 },
     { coverageState: 'partial', analyzedFiles: 2, analyzedProjects: 1 },
     { coverageState: 'complete', analyzedFiles: 2, analyzedProjects: 0 }
   ]) {
@@ -132,7 +143,9 @@ test('zero-file and partial analysis never become clean coverage', async () => {
       Object.assign(document.runs[0].properties, coverage);
       return response(runId, {}, document);
     });
-    await assert.rejects(() => new GovernedAnalyzerScanner(descriptor, scanRunner).scan(context()), /coverage incomplete or zero analyzed inputs/);
+    const result = await new GovernedAnalyzerScanner(descriptor, scanRunner).scan(context());
+    assert.equal(result.status, 'failed');
+    assert.match(result.error ?? '', /coverage incomplete or zero analyzed inputs/);
   }
 });
 
@@ -168,4 +181,89 @@ test('unconfigured managed scanner returns skipped without changing legacy behav
   ctx.config.execution.runner.enabled = false;
   const result = await new GovernedAnalyzerScanner(descriptor).scan(ctx);
   assert.equal(result.status, 'skipped');
+});
+
+
+test('S01-A4: counts without independent file accounting cannot claim complete coverage', async () => {
+  const scanRunner = runner((_, id) => { const raw = sarif(id, false) as any; delete raw.runs[0].properties.coverageFiles; return response(id, {}, raw); });
+  await assert.rejects(() => new GovernedAnalyzerScanner(descriptor, scanRunner).scan(context()), /file accounting missing/);
+});
+
+test('S01-A4: omitted, duplicate, foreign and falsely excluded applicable inputs are rejected', async () => {
+  for (const mutate of [
+    (files: any[]) => files.pop(),
+    (files: any[]) => { files[1] = { ...files[0] }; },
+    (files: any[]) => { files[1].path = 'code/foreign.py'; },
+    (files: any[]) => { files[1] = { path: 'code/other.py', state: 'excluded', reason: 'ignored' }; }
+  ]) {
+    const scanRunner = runner((_, id) => { const raw = sarif(id, false) as any; mutate(raw.runs[0].properties.coverageFiles); return response(id, {}, raw); });
+    await assert.rejects(() => new GovernedAnalyzerScanner(descriptor, scanRunner).scan(context()), /coverage/);
+  }
+});
+
+test('S01-A4: partial coverage preserves valid findings and explicit unsupported accounting', async () => {
+  const scanRunner = runner((_, id) => { const raw = sarif(id) as any; const p = raw.runs[0].properties;
+    p.coverageFiles[1] = { path: 'code/other.py', state: 'unsupported', reason: 'parser unavailable' }; p.analyzedFiles = 1;
+    return response(id, {}, raw); });
+  const result = await new GovernedAnalyzerScanner(descriptor, scanRunner).scan(context());
+  assert.equal(result.status, 'failed'); assert.equal(result.findings.length, 1);
+  assert.equal(result.evidence[0]?.metadata.unsupportedFiles, 1); assert.equal(result.evidence[0]?.metadata.coverageState, 'partial');
+});
+
+test('S01-A4: injected runner cannot claim a different snapshot digest', async () => {
+  await assert.rejects(() => new GovernedAnalyzerScanner(descriptor, runner(r => ({ ...r, inputDigest: 'f'.repeat(64) }))).scan(context()), /does not match local snapshot/);
+});
+
+test('S01-A4: finding locations must belong to analyzed files', async () => {
+  const scanRunner = runner((_, id) => { const raw = sarif(id) as any; raw.runs[0].results[0].locations[0].physicalLocation.artifactLocation.uri = 'README.md'; return response(id, {}, raw); });
+  await assert.rejects(() => new GovernedAnalyzerScanner(descriptor, scanRunner).scan(context()), /does not belong to analyzed/);
+});
+
+test('S01-A4: oversized applicable input cannot silently disappear from the snapshot', async () => {
+  const ctx = context(); ctx.config.scan.maxFileBytes = 1;
+  await assert.rejects(() => new GovernedAnalyzerScanner(descriptor, runner()).scan(ctx), /applicable files omitted/);
+});
+
+test('S01-A4: zero reported analyzed files with nonzero file accounting cannot pass', async () => {
+  const scanRunner = runner((_, id) => { const raw = sarif(id, false) as any; raw.runs[0].properties.analyzedFiles = 0; return response(id, {}, raw); });
+  await assert.rejects(() => new GovernedAnalyzerScanner(descriptor, scanRunner).scan(context()), /does not reconcile/);
+});
+
+test('S01-A4: required governed coverage failure cannot be ignored into PASS', async () => {
+  const cfg = config(); cfg.policy.requiredScanners = ['bandit']; cfg.policy.scannerFailureModes.bandit = 'ignore';
+  const report = await runScan({ repository: context().repository, config: cfg,
+    scanners: [new GovernedAnalyzerScanner(descriptor, runner((_, id) => { const raw = sarif(id, false) as any; raw.runs[0].properties.coverageState = 'partial'; return response(id, {}, raw); }))], now: () => new Date(at) });
+  assert.equal(report.policy.decision, 'FAIL');
+  assert.match(report.policy.reasons.join(' '), /bandit.*qualified evidence/);
+});
+
+
+test('S01-A4: source mutation during governed execution invalidates the response', async () => {
+  const file = join(fixtureRoot, 'code/other.py');
+  const scanRunner: GovernedAnalyzerRunner = { async runRepositoryProfile({runId}) { await writeFile(file, 'changed'); return response(runId); } };
+  try { await assert.rejects(() => new GovernedAnalyzerScanner(descriptor, scanRunner).scan(context()), /snapshot changed/); }
+  finally { await writeFile(file, 'print(2)'); }
+});
+
+test('S01-A4: skipped inputs are recorded and cannot yield complete coverage', async () => {
+  const scanRunner = runner((_, id) => { const raw = sarif(id) as any; const p = raw.runs[0].properties;
+    p.coverageFiles[1] = { path: 'code/other.py', state: 'skipped', reason: 'time budget' }; p.analyzedFiles = 1;
+    return response(id, {}, raw); });
+  const result = await new GovernedAnalyzerScanner(descriptor, scanRunner).scan(context());
+  assert.equal(result.status, 'failed'); assert.equal(result.evidence[0]?.metadata.skippedFiles, 1);
+});
+
+test('S01-A4: cancellation before capture cannot invoke the runner', async () => {
+  const abort = new AbortController(); abort.abort(new Error('cancelled before scan'));
+  let calls = 0;
+  const scanRunner: GovernedAnalyzerRunner = { async runRepositoryProfile({runId}) { calls++; return response(runId); } };
+  await assert.rejects(() => new GovernedAnalyzerScanner(descriptor, scanRunner).scan({...context(), signal: abort.signal}), /cancelled before scan/);
+  assert.equal(calls, 0);
+});
+
+test('S01-A4: applicability patterns are mandatory and immutable', () => {
+  assert.throws(() => validateGovernedAnalyzerDescriptor({ ...descriptor, applicableFileGlobs: [] }), /applicability globs/);
+  assert.throws(() => validateGovernedAnalyzerDescriptor({ ...descriptor, applicableFileGlobs: ['../**'] }), /applicability globs/);
+  const globs = ['**/*.py']; const value = validateGovernedAnalyzerDescriptor({ ...descriptor, applicableFileGlobs: globs });
+  globs[0] = '**/*.js'; assert.deepEqual(value.applicableFileGlobs, ['**/*.py']); assert.ok(Object.isFrozen(value.applicableFileGlobs));
 });

@@ -19,6 +19,8 @@ export interface GovernedAnalyzerDescriptor {
   toolName: string;
   /** Engine-specific success/findings codes. Other exits are failures. */
   acceptedExitCodes: readonly number[];
+  /** Operator-reviewed input applicability; exclusions must not hide these files. */
+  applicableFileGlobs: readonly string[];
 }
 
 function nonempty(value: unknown, field: string): asserts value is string {
@@ -42,5 +44,9 @@ export function validateGovernedAnalyzerDescriptor(descriptor: GovernedAnalyzerD
       new Set(descriptor.acceptedExitCodes).size !== descriptor.acceptedExitCodes.length) {
     throw new Error('Managed analyzer requires explicit distinct per-engine accepted exit codes');
   }
-  return Object.freeze({ ...descriptor, acceptedExitCodes: Object.freeze([...descriptor.acceptedExitCodes]) });
+  if (!Array.isArray(descriptor.applicableFileGlobs) || !descriptor.applicableFileGlobs.length ||
+      descriptor.applicableFileGlobs.some(glob => typeof glob !== 'string' || !glob.trim() || glob.includes('\\') || glob.startsWith('/') || glob.includes('\0') || glob.split('/').includes('..'))) {
+    throw new Error('Managed analyzer requires explicit safe applicability globs');
+  }
+  return Object.freeze({ ...descriptor, acceptedExitCodes: Object.freeze([...descriptor.acceptedExitCodes]), applicableFileGlobs: Object.freeze([...descriptor.applicableFileGlobs]) });
 }

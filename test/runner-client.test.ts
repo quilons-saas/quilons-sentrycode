@@ -11,6 +11,8 @@ import { sha256, type RunnerJobRequestV1 } from '../src/execution/contracts.js';
 async function fakeRunner(tamper = false): Promise<{ endpoint: string; close: () => Promise<void> }> {
   const server = createServer(async (req, res) => {
     assert.equal(req.headers.authorization, 'Bearer token-1');
+    if (req.method === 'DELETE') { res.writeHead(404).end(); return; }
+    assert.equal(req.method, 'POST');
     const chunks: Buffer[] = []; for await (const chunk of req) chunks.push(Buffer.from(chunk));
     const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as RunnerJobRequestV1;
     assert.equal(body.scope.tenant, 'tenant-a'); assert.equal(body.scope.project, 'project-a');

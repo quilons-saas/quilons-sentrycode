@@ -344,3 +344,34 @@ async function collectDependencyFiles(base:string,current=base,out:Record<string
 }
 export async function discoverDependencies(root:string,generatedAt=new Date().toISOString(),serviceRoot=''):Promise<DependencySnapshot>{const base=serviceRoot?resolve(root,serviceRoot):root;return parseDependencyFiles(await collectDependencyFiles(base),generatedAt);}
 
+
+// Dependency applicability is independent of whether the limited native parsers
+// can resolve a version. Recognize additional declaration/lock inputs that the
+// governed inventory engine may understand. Do not silently swallow walk errors.
+const ADDITIONAL_DEPENDENCY_INPUTS = new Set([
+  'package.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml',
+  'pipfile', 'pipfile.lock', 'setup.py', 'setup.cfg', 'requirements.lock',
+  'gemfile', 'gemfile.lock', 'composer.json', 'composer.lock',
+  'packages.config', 'directory.packages.props', 'go.work', 'go.work.sum',
+  'mix.exs', 'mix.lock', 'pubspec.yaml', 'pubspec.lock', 'deno.json', 'deno.jsonc', 'deno.lock'
+]);
+export function isDependencyApplicabilityPath(path: string): boolean {
+  return isDependencyInputPath(path) || ADDITIONAL_DEPENDENCY_INPUTS.has(basename(path.replace(/\\/g, '/')).toLowerCase());
+}
+export async function discoverDependencyInputPaths(root: string): Promise<string[]> {
+  const paths: string[] = [];
+  const base = resolve(root);
+  async function walk(directory: string): Promise<void> {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      if (['.git', 'node_modules', 'dist', 'build', '.venv', 'venv'].includes(entry.name)) continue;
+      const full = join(directory, entry.name);
+      if (entry.isDirectory()) { await walk(full); continue; }
+      const rel = full.slice(base.length + 1).replace(/\\/g, '/');
+      // Do not dereference links. A named dependency input that is a link or
+      // other nonregular entry still requires reconciliation by the caller.
+      if (isDependencyApplicabilityPath(rel)) paths.push(rel);
+    }
+  }
+  await walk(base);
+  return paths.sort();
+}

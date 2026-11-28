@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { DEFAULT_CONFIG } from '../src/config/defaults.js';
 import { SupplyChainScanner, type SupplyChainRunner } from '../src/scanners/supply-chain/scanner.js';
 import { DependencyScanner } from '../src/scanners/dependencies/scanner.js';
+import { snapshotRepository } from '../src/execution/snapshot.js';
 import { sha256, type RunnerJobResponseV1 } from '../src/execution/contracts.js';
 
 function response(syft: unknown, grype: unknown): RunnerJobResponseV1 {
@@ -15,15 +16,16 @@ function response(syft: unknown, grype: unknown): RunnerJobResponseV1 {
     schemaVersion: 1,
     runId: 'ignored-by-injected-runner',
     scope: { tenant: 'tenant-a', project: 'project-a' },
-    profileId: 'syft-grype', profileDigest: 'c'.repeat(64), rulesIdentity: 'grype-db:test', inputDigest: 'd'.repeat(64), outcome: 'completed', cleanupConfirmed: true,
+    profileId: 'syft-grype', profileVersion: 'test-only', profileDigest: 'c'.repeat(64), rulesIdentity: 'grype-db:test', inputDigest: 'd'.repeat(64), outcome: 'completed', cleanupConfirmed: true,
     artifacts: [
       { name: 'syft.cdx.json', bytes: syftBytes.length, sha256: sha256(syftBytes), contentBase64: syftBytes.toString('base64') },
       { name: 'grype.json', bytes: grypeBytes.length, sha256: sha256(grypeBytes), contentBase64: grypeBytes.toString('base64') }
     ],
     steps: [
       { stepId: 'syft', imageRef: `ghcr.io/anchore/syft@sha256:${'a'.repeat(64)}`, imageDigest: 'a'.repeat(64), exitCode: 0, outcome: 'completed' },
-      { stepId: 'grype', imageRef: `ghcr.io/anchore/grype@sha256:${'b'.repeat(64)}`, imageDigest: 'b'.repeat(64), exitCode: 1, outcome: 'completed' }
+      { stepId: 'grype', imageRef: `ghcr.io/anchore/grype@sha256:${'b'.repeat(64)}`, imageDigest: 'b'.repeat(64), exitCode: 0, outcome: 'completed' }
     ],
+    intelligence: { provider: 'grype-db', id: 'test-db', schema: 'v6', builtAt: '2026-10-05T00:00:00Z', importedAt: '2026-10-05T01:00:00Z', sha256: 'e'.repeat(64), maxAgeHours: 120, sources: ['test'] },
     events: []
   };
 }
@@ -41,7 +43,7 @@ test('managed supply-chain path consumes runner artifacts and records immutable 
           { bomFormat: 'CycloneDX', specVersion: '1.5', components: [{ name: 'lodash', version: '4.17.20', purl: 'pkg:npm/lodash@4.17.20' }] },
           { matches: [{ vulnerability: { id: 'CVE-TEST-1', severity: 'High', fix: { versions: ['4.17.21'] } }, artifact: { name: 'lodash', version: '4.17.20', purl: 'pkg:npm/lodash@4.17.20' } }] }
         );
-        result.runId = args.runId;
+        result.runId = args.runId; result.inputDigest = (await snapshotRepository(args.repositoryRoot, args.config)).digest;
         return result;
       }
     };
@@ -71,8 +73,8 @@ test('managed supply-chain path rejects tampered runner report bytes', async () 
     await writeFile(join(root, 'a.txt'), 'a');
     const config = structuredClone(DEFAULT_CONFIG); config.execution.runner.enabled = true; config.execution.runner.tenant = 'tenant-a'; config.execution.runner.project = 'project-a';
     const result = response({ bomFormat: 'CycloneDX', specVersion: '1.5', components: [] }, { matches: [] }); result.artifacts[0]!.sha256 = '0'.repeat(64);
-    const runner: SupplyChainRunner = { async runRepositoryProfile(args) { result.runId = args.runId; return result; } };
-    await assert.rejects(() => new SupplyChainScanner(runner).scan({ repository: { root, repository: 'fixture', commitSha: 'abc', branch: 'main', isDirty: false }, config, now: () => new Date() }), /integrity failure/);
+    const runner: SupplyChainRunner = { async runRepositoryProfile(args) { result.runId = args.runId; result.inputDigest = (await snapshotRepository(args.repositoryRoot, args.config)).digest; return result; } };
+    await assert.rejects(() => new SupplyChainScanner(runner).scan({ repository: { root, repository: 'fixture', commitSha: 'abc', branch: 'main', isDirty: false }, config, now: () => new Date('2026-10-06T00:00:00Z') }), /integrity failure/);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 

@@ -1,4 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { relative } from 'node:path';
+import { realpath } from 'node:fs/promises';
+import { discoverFiles } from '../../core/files.js';
+import { snapshotRepository } from '../../execution/snapshot.js';
+import { matchesAny } from '../../utils/glob.js';
 import { SCHEMA_VERSION, type ScannerContext, type ScannerPlugin, type ScannerResult } from '../../core/types.js';
 import type { RunnerJobResponseV1 } from '../../execution/contracts.js';
 import { immutableImageDigest, sha256, validateProfileId } from '../../execution/contracts.js';
@@ -51,15 +56,36 @@ export class GovernedAnalyzerScanner implements ScannerPlugin {
         project: settings.project, timeoutMs: settings.timeoutMs
       });
     })();
+    context.signal?.throwIfAborted();
+    // Retain only the digest and paths between captures, not the snapshot payload.
+    const root = await realpath(context.repository.root);
+    const capture = async () => {
+      context.signal?.throwIfAborted();
+      const snapshot = await snapshotRepository(root, context.config);
+      const allSelected = await discoverFiles(root, { ...context.config, scan: { ...context.config.scan, maxFileBytes: Number.MAX_SAFE_INTEGER } });
+      const paths = snapshot.files.map(file => file.path);
+      const included = new Set(paths);
+      if (allSelected.some(file => {
+        const path = relative(root, file).replace(/\\/g, '/');
+        return !included.has(path) && matchesAny(path, [...this.descriptor.applicableFileGlobs]);
+      })) throw new Error('Managed analyzer coverage incomplete: applicable files omitted from snapshot');
+      context.signal?.throwIfAborted();
+      return { digest: snapshot.digest, paths };
+    };
+    const before = await capture();
     const runId = `${this.id}-${randomUUID()}`;
     const response = await runner.runRepositoryProfile({ runId, profileId, repositoryRoot: context.repository.root, config: context.config, ...(context.signal ? { signal: context.signal } : {}) });
     if (response.schemaVersion !== 1 || response.runId !== runId || response.profileId !== profileId ||
         response.scope?.tenant !== settings.tenant || response.scope?.project !== settings.project) {
       throw new Error('Managed analyzer response identity/scope mismatch');
     }
-    if (response.outcome !== 'completed' || !response.cleanupConfirmed) throw new Error(`Managed analyzer execution incomplete: ${response.errorCode ?? response.outcome}`);
+    if (response.outcome !== 'completed' || response.cleanupConfirmed !== true) throw new Error(`Managed analyzer execution incomplete: ${response.errorCode ?? response.outcome}`);
     const profileDigest = requireHex(response.profileDigest, 'profile digest');
     const inputDigest = requireHex(response.inputDigest, 'input digest');
+    if (inputDigest !== before.digest) throw new Error('Managed analyzer input digest does not match local snapshot');
+    context.signal?.throwIfAborted();
+    const after = await capture();
+    if (after.digest !== before.digest) throw new Error('Managed analyzer repository snapshot changed during execution');
     if (!response.profileVersion?.trim() || !response.rulesIdentity?.trim()) throw new Error('Managed analyzer profile/rules provenance incomplete');
     const steps = response.steps.filter((item) => item.stepId === this.descriptor.stepId);
     if (response.steps.length !== 1 || steps.length !== 1) throw new Error('Managed analyzer runner step identity mismatch');
@@ -82,9 +108,13 @@ export class GovernedAnalyzerScanner implements ScannerPlugin {
     catch { throw new Error('Managed analyzer generated invalid SARIF JSON'); }
     const at = context.now().toISOString();
     const findings = managedFindingsFromSarif({ raw, scannerId: this.id, toolName: this.descriptor.toolName, runId, commitSha: context.repository.commitSha, detectedAt: at });
-    const coverage = managedCoverageFromSarif(raw);
+    const coverage = managedCoverageFromSarif(raw, before.paths, this.descriptor.applicableFileGlobs);
+    if (findings.some(finding => finding.location && !coverage.analyzedPaths.has(finding.location.path))) {
+      throw new Error('Managed analyzer finding location does not belong to analyzed inputs');
+    }
+    const incomplete = 'Managed analyzer coverage incomplete or zero analyzed inputs';
     return {
-      scanner: this.id, findings, durationMs: Math.round(performance.now() - started),
+      scanner: this.id, findings, ...(coverage.complete ? {} : { status: 'failed' as const, error: incomplete, failure: { category: 'coverage' as const, message: incomplete } }), durationMs: Math.round(performance.now() - started),
       evidence: [{
         schemaVersion: SCHEMA_VERSION,
         id: stableId('evidence', `${context.repository.commitSha}|${this.id}|${runId}|${inputDigest}|${artifact.sha256}`),
@@ -92,7 +122,7 @@ export class GovernedAnalyzerScanner implements ScannerPlugin {
         repository: context.repository.repository, commitSha: context.repository.commitSha,
         branch: context.repository.branch, generatedAt: at, findingIds: findings.map((finding) => finding.id),
         metadata: {
-          coverageState: 'complete', analyzedFiles: coverage.analyzedFiles, analyzedProjects: coverage.analyzedProjects,
+          coverageContract: 'sentrycode.file-coverage.v1', coverageScope: 'selected-regular-file-snapshot', applicabilityGlobs: JSON.stringify(this.descriptor.applicableFileGlobs), coverageState: coverage.complete ? 'complete' : 'partial', discoveredFiles: coverage.discoveredFiles, unsupportedFiles: coverage.unsupportedFiles, skippedFiles: coverage.skippedFiles, analyzedFiles: coverage.analyzedFiles, analyzedProjects: coverage.analyzedProjects,
           excludedFiles: coverage.excludedFiles, tool: this.descriptor.toolName, scannerVersion: this.version,
           imageRef: step.imageRef, imageDigest: expectedImageDigest,
           runId, inputDigest, profileId, profileVersion: response.profileVersion,

@@ -1,4 +1,5 @@
 import { SCHEMA_VERSION, type Finding, type Severity } from '../../core/types.js';
+import { matchesAny } from '../../utils/glob.js';
 import { stableId } from '../../utils/hash.js';
 
 function record(value: unknown, label: string): Record<string, unknown> {
@@ -49,8 +50,11 @@ function severity(result: Record<string, unknown>): { normalized: Severity; nati
   }
 }
 
-/** The runner-owned postprocessor must assert actual analyzer coverage, separately from findings. */
-export function managedCoverageFromSarif(raw: unknown): { analyzedFiles: number; excludedFiles: number; analyzedProjects: number } {
+/** Reconcile the runner's file accounting against independently acquired inputs. */
+export function managedCoverageFromSarif(raw: unknown, inputPaths: readonly string[], applicableGlobs: readonly string[]): {
+  analyzedFiles: number; excludedFiles: number; analyzedProjects: number; discoveredFiles: number;
+  unsupportedFiles: number; skippedFiles: number; complete: boolean; analyzedPaths: ReadonlySet<string>;
+} {
   const doc = record(raw, 'document');
   if (!Array.isArray(doc.runs) || doc.runs.length !== 1) throw new Error('Managed SARIF coverage run missing');
   const run = record(doc.runs[0], 'coverage run');
@@ -60,13 +64,43 @@ export function managedCoverageFromSarif(raw: unknown): { analyzedFiles: number;
     if (!Number.isSafeInteger(rawValue) || Number(rawValue) < 0) throw new Error(`Managed SARIF invalid ${key}`);
     return Number(rawValue);
   };
+  if (props.coverageState !== 'complete' && props.coverageState !== 'partial') throw new Error('Managed SARIF invalid coverage state');
   const analyzedFiles = value('analyzedFiles');
   const analyzedProjects = value('analyzedProjects');
   const excludedFiles = value('excludedFiles');
-  if (analyzedFiles === 0 || analyzedProjects === 0 || props.coverageState !== 'complete') {
-    throw new Error('Managed SARIF coverage incomplete or zero analyzed inputs');
+  if (props.coverageContract !== 'sentrycode.file-coverage.v1' || !Array.isArray(props.coverageFiles)) {
+    throw new Error('Managed SARIF coverage incomplete: file accounting missing');
   }
-  return { analyzedFiles, analyzedProjects, excludedFiles };
+  const inputs = new Set(inputPaths);
+  if (inputs.size !== inputPaths.length) throw new Error('Managed SARIF coverage input identities are ambiguous');
+  const seen = new Set<string>();
+  const analyzedPaths = new Set<string>();
+  let excluded = 0, unsupported = 0, skipped = 0;
+  for (const rawEntry of props.coverageFiles) {
+    const entry = record(rawEntry, 'file coverage entry');
+    const path = pathFromSarif(entry.path);
+    if (!inputs.has(path) || seen.has(path)) throw new Error('Managed SARIF coverage has duplicate or foreign file identity');
+    seen.add(path);
+    const applicable = matchesAny(path, [...applicableGlobs]);
+    if (entry.state === 'analyzed') analyzedPaths.add(path);
+    else {
+      string(entry.reason, 'file coverage reason');
+      if (entry.state === 'excluded') {
+        if (applicable) throw new Error('Managed SARIF coverage incomplete: applicable file excluded');
+        excluded++;
+      } else if (entry.state === 'unsupported') unsupported++;
+      else if (entry.state === 'skipped') skipped++;
+      else throw new Error('Managed SARIF unknown file coverage state');
+    }
+  }
+  if (seen.size !== inputs.size || analyzedFiles !== analyzedPaths.size || excludedFiles !== excluded) {
+    throw new Error('Managed SARIF coverage incomplete: file accounting does not reconcile');
+  }
+  const applicablePaths = inputPaths.filter(path => matchesAny(path, [...applicableGlobs]));
+  const complete = props.coverageState === 'complete' && analyzedProjects > 0 && applicablePaths.length > 0 &&
+    applicablePaths.every(path => analyzedPaths.has(path)) && unsupported === 0 && skipped === 0;
+  return { analyzedFiles, excludedFiles, analyzedProjects, discoveredFiles: inputs.size,
+    unsupportedFiles: unsupported, skippedFiles: skipped, complete, analyzedPaths };
 }
 
 /** Reject ambiguous/partial documents: empty results are accepted only from a complete, bound tool run. */

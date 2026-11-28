@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { DEFAULT_CONFIG } from '../src/config/defaults.js';
 import { inventoryFromCycloneDx, findingsFromGrype } from '../src/scanners/supply-chain/adapters.js';
 import { SupplyChainScanner, type SupplyChainRunner } from '../src/scanners/supply-chain/scanner.js';
+import { snapshotRepository } from '../src/execution/snapshot.js';
 import { sha256, type RunnerJobResponseV1 } from '../src/execution/contracts.js';
 
 function runnerResponse(syft: unknown, grype: unknown): RunnerJobResponseV1 {
@@ -30,6 +31,7 @@ function runnerResponse(syft: unknown, grype: unknown): RunnerJobResponseV1 {
       { stepId: 'syft', imageRef: `example/syft@sha256:${'c'.repeat(64)}`, imageDigest: 'c'.repeat(64), exitCode: 0, outcome: 'completed' },
       { stepId: 'grype', imageRef: `example/grype@sha256:${'d'.repeat(64)}`, imageDigest: 'd'.repeat(64), exitCode: 0, outcome: 'completed' }
     ],
+    intelligence: { provider: 'grype-db', id: 'test-db', schema: 'v6', builtAt: '2026-10-05T00:00:00Z', importedAt: '2026-10-05T01:00:00Z', sha256: 'e'.repeat(64), maxAgeHours: 120, sources: ['test'] },
     events: []
   };
 }
@@ -83,7 +85,7 @@ test('managed supply-chain coverage fails closed when package identity remains u
       { bomFormat: 'CycloneDX', specVersion: '1.5', components: [{ name: 'unknown', version: '1.0.0' }] },
       { matches: [] }
     );
-    const runner: SupplyChainRunner = { async runRepositoryProfile(args) { result.runId = args.runId; return result; } };
+    const runner: SupplyChainRunner = { async runRepositoryProfile(args) { result.runId = args.runId; result.inputDigest = (await snapshotRepository(args.repositoryRoot, args.config)).digest; return result; } };
     const scan = await new SupplyChainScanner(runner).scan({ repository: { root, repository: 'repo', commitSha: 'abc', branch: 'main', isDirty: false }, config, now: () => new Date('2026-10-07T00:00:00Z') });
     assert.equal(scan.status, 'failed');
     assert.match(scan.error ?? '', /coverage incomplete/);

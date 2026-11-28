@@ -13,7 +13,6 @@ export const DEFAULT_CONFIG: SentryCodeConfig = {
       '.next/**',
       '.venv/**',
       'venv/**',
-      '**/*.lock',
       '**/*.png',
       '**/*.jpg',
       '**/*.jpeg',
