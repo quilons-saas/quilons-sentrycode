@@ -1,0 +1,4 @@
+profile.json text eol=lf
+quilons.toml text eol=lf
+GITLEAKS_RULES_LICENSE.txt text eol=lf
+rules-provenance.json text eol=lf

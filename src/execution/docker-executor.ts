@@ -1,4 +1,7 @@
 import { spawn } from 'node:child_process';
+import { GOSEC_WORKER } from './gosec-worker.js';
+import { ESLINT_WORKER } from './eslint-worker.js';
+import { TRIVY_WORKER } from './trivy-worker.js';
 import { randomUUID } from 'node:crypto';
 import { chmod, chown, lstat, mkdir, readFile, realpath, rm } from 'node:fs/promises';
 import { relative, resolve, sep } from 'node:path';
@@ -94,7 +97,8 @@ export async function prepareWorkerOutputDirectory(
   }
 }
 
-export function dockerMountArgs(options: DockerExecutorOptions): string[] {
+export function dockerMountArgs(options: DockerExecutorOptions, includeLegacyTmpfs = true): string[] {
+  const legacyTmpfs = includeLegacyTmpfs ? ['--mount', 'type=tmpfs,dst=/tmp,tmpfs-size=67108864,tmpfs-mode=1777'] : [];
   const volumeSubpath = (absolute: string, root: string, label: string): string => {
     const normalized = absolute.replace(/\\/g, '/');
     const normalizedRoot = root.replace(/\\/g, '/').replace(/\/$/, '');
@@ -107,10 +111,12 @@ export function dockerMountArgs(options: DockerExecutorOptions): string[] {
     const workRoot = options.workVolumeRoot ?? '/runner-work';
     const inputSubpath = volumeSubpath(options.inputDirectory, workRoot, 'input');
     const outputSubpath = volumeSubpath(options.outputDirectory, workRoot, 'output');
+    // The job output directory is prepared by the runner. Never populate it
+    // from image contents or replace its ownership/mode with image metadata.
     const args = [
-      '--mount', 'type=tmpfs,dst=/tmp,tmpfs-size=67108864,tmpfs-mode=1777',
+      ...legacyTmpfs,
       '--mount', `type=volume,src=${options.workVolumeName},dst=/input,volume-subpath=${inputSubpath},readonly`,
-      '--mount', `type=volume,src=${options.workVolumeName},dst=/output,volume-subpath=${outputSubpath}`
+      '--mount', `type=volume,src=${options.workVolumeName},dst=/output,volume-subpath=${outputSubpath},volume-nocopy`
     ];
     if (options.profileVolumeName) {
       const profileRoot = options.profileVolumeRoot ?? '/runner-profiles';
@@ -122,11 +128,51 @@ export function dockerMountArgs(options: DockerExecutorOptions): string[] {
     return args;
   }
   return [
-    '--mount', 'type=tmpfs,dst=/tmp,tmpfs-size=67108864,tmpfs-mode=1777',
+    ...legacyTmpfs,
     '--mount', `type=bind,src=${options.inputDirectory},dst=/input,readonly`,
     '--mount', `type=bind,src=${options.outputDirectory},dst=/output`,
     '--mount', `type=bind,src=${options.profileDirectory},dst=/profile,readonly`
   ];
+}
+
+/** Only exact controlled worker identities receive their tested resource envelope. */
+export function workerResourceArgs(imageRef: string, options: DockerExecutorOptions): string[] {
+  if (imageRef === TRIVY_WORKER.imageRef) return ['--cpus','2','--memory','2g','--pids-limit','128','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777'];
+  if (imageRef === ESLINT_WORKER.imageRef) return ['--cpus','2','--memory','2g','--pids-limit','128','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777'];
+  if (imageRef === GOSEC_WORKER.imageRef) return ['--cpus','2','--memory','2g','--pids-limit','128','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=768m'];
+  return ['--cpus',String(options.cpuLimit ?? 0.5),'--memory',options.memoryLimit ?? '256m','--pids-limit',String(options.pidsLimit ?? 32),'--tmpfs','/tmp:rw,noexec,nosuid,size=64m'];
+}
+
+/** Controlled ESLint uses the exact verified local manifest, not a mutable tag.
+ * Only the exact ESLint profile may use this local manifest. Never pull a substitute. */
+export function workerImageArgs(imageRef: string): string[] {
+  if (imageRef === TRIVY_WORKER.imageRef) return ['--pull','never',TRIVY_WORKER.imageRef];
+  return imageRef === ESLINT_WORKER.imageRef ? ['--pull','never',ESLINT_WORKER.imageRef] : [imageRef];
+}
+
+/** Docker container Image can denote the config or manifest; require the manifest descriptor too. */
+export function eslintContainerIdentityMatches(value: string): boolean {
+  const match = /^(\S+)\s+([\s\S]+)$/.exec(value.trim());
+  if (!match) return false;
+  const manifest = `sha256:${ESLINT_WORKER.imageDigest}`;
+  const config = `sha256:${ESLINT_WORKER.imageConfigDigest}`;
+  if (match[1] !== manifest && match[1] !== config) return false;
+  try {
+    const descriptor: unknown = JSON.parse(match[2]!);
+    return typeof descriptor === 'object' && descriptor !== null && 'digest' in descriptor && descriptor.digest === manifest;
+  } catch { return false; }
+}
+
+export function trivyContainerIdentityMatches(value: string): boolean {
+  const match = /^(\S+)\s+([\s\S]+)$/.exec(value.trim());
+  if (!match) return false;
+  const manifest = `sha256:${TRIVY_WORKER.imageDigest}`;
+  const config = `sha256:${TRIVY_WORKER.imageConfigDigest}`;
+  if (match[1] !== manifest && match[1] !== config) return false;
+  try {
+    const descriptor: unknown = JSON.parse(match[2]!);
+    return typeof descriptor === 'object' && descriptor !== null && 'digest' in descriptor && descriptor.digest === manifest;
+  } catch { return false; }
 }
 
 export class DockerWorkerExecutor {
@@ -183,6 +229,12 @@ export class DockerWorkerExecutor {
     cleanupConfirmed: boolean;
   }> {
     validateRunId(runId);
+    if (profile.manifest.id === ESLINT_WORKER.profileId || profile.manifest.steps.some(step => step.imageRef === ESLINT_WORKER.imageRef)) {
+      if (profile.manifest.id !== ESLINT_WORKER.profileId || profile.profileDigest !== ESLINT_WORKER.profileDigest || profile.manifest.version !== ESLINT_WORKER.profileVersion || profile.manifest.rulesIdentity !== ESLINT_WORKER.rulesIdentity || profile.manifest.steps.length !== 1 || profile.manifest.steps[0]?.imageRef !== ESLINT_WORKER.imageRef) throw new Error('Exact controlled ESLint profile identity required');
+    }
+    if (profile.manifest.id === TRIVY_WORKER.profileId || profile.manifest.steps.some(step => step.imageRef === TRIVY_WORKER.imageRef)) {
+      if (profile.manifest.id !== TRIVY_WORKER.profileId || profile.profileDigest !== TRIVY_WORKER.profileDigest || profile.manifest.version !== TRIVY_WORKER.profileVersion || profile.manifest.rulesIdentity !== TRIVY_WORKER.rulesIdentity || profile.manifest.steps.length !== 1 || profile.manifest.steps[0]?.imageRef !== TRIVY_WORKER.imageRef) throw new Error('Exact controlled Trivy profile identity required');
+    }
     await prepareWorkerOutputDirectory(this.options.outputDirectory);
     const steps: RunnerStepIdentity[] = [];
     const events: RunnerEvent[] = [];
@@ -199,11 +251,10 @@ export class DockerWorkerExecutor {
         'create', '--name', name,
         ...this.labels(runId, step.id),
         '--network', 'none', '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
-        '--user', '65532:65532', '--cpus', String(this.options.cpuLimit ?? 0.5), '--memory', this.options.memoryLimit ?? '256m', '--pids-limit', String(this.options.pidsLimit ?? 32),
-        '--tmpfs', '/tmp:rw,noexec,nosuid,size=64m',
-        ...dockerMountArgs(this.options),
+        '--user', '65532:65532', ...workerResourceArgs(step.imageRef, this.options),
+        ...dockerMountArgs(this.options, step.imageRef !== GOSEC_WORKER.imageRef && step.imageRef !== ESLINT_WORKER.imageRef && step.imageRef !== TRIVY_WORKER.imageRef),
         ...Object.entries(step.environment ?? {}).flatMap(([key, value]) => ['--env', `${key}=${value}`]),
-        step.imageRef,
+        ...workerImageArgs(step.imageRef),
         ...step.args
       ];
       let create: CommandResult;
@@ -219,6 +270,22 @@ export class DockerWorkerExecutor {
         break;
       }
       const containerId = create.stdout.trim().split(/\s+/).at(-1)!;
+      if (step.imageRef === ESLINT_WORKER.imageRef) {
+        const inspected = await runCommand(this.docker, ['inspect','--format','{{.Image}} {{json .ImageManifestDescriptor}}',containerId], 4096);
+        if (inspected.code !== 0 || inspected.outputLimited || !eslintContainerIdentityMatches(inspected.stdout)) {
+          outcome = 'failed'; errorCode = 'SCANNER_LAUNCH_FAILED'; emit('SCANNER_LAUNCH_FAILED','Controlled ESLint container image identity mismatch',step.id);
+          steps.push({stepId:step.id,imageRef:step.imageRef,imageDigest,exitCode:null,outcome});
+          await this.cleanupRun(runId); break;
+        }
+      }
+      if (step.imageRef === TRIVY_WORKER.imageRef) {
+        const inspected = await runCommand(this.docker, ['inspect','--format','{{.Image}} {{json .ImageManifestDescriptor}}',containerId], 4096);
+        if (inspected.code !== 0 || inspected.outputLimited || !trivyContainerIdentityMatches(inspected.stdout)) {
+          outcome = 'failed'; errorCode = 'SCANNER_LAUNCH_FAILED'; emit('SCANNER_LAUNCH_FAILED','Controlled Trivy container image identity mismatch',step.id);
+          steps.push({stepId:step.id,imageRef:step.imageRef,imageDigest,exitCode:null,outcome});
+          await this.cleanupRun(runId); break;
+        }
+      }
       const start = await runCommand(this.docker, ['start', containerId], this.maxLogBytes);
       if (start.code !== 0) {
         outcome = 'failed'; errorCode = 'SCANNER_LAUNCH_FAILED'; emit('SCANNER_LAUNCH_FAILED', 'Container start failed', step.id);

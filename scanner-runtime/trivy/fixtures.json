@@ -1,0 +1,58 @@
+{
+  "clean-docker": {
+    "Dockerfile": "FROM alpine:3.24\nRUN adduser -D -u 10001 app\nUSER 10001\nHEALTHCHECK CMD [\"true\"]\n"
+  },
+  "clean-k8s": {
+    "namespace.yaml": "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: secure\n"
+  },
+  "clean-tf": {
+    "main.tf": "resource \"aws_security_group\" \"restricted\" {\n  ingress {\n    from_port = 22\n    to_port = 22\n    protocol = \"tcp\"\n    cidr_blocks = [\"10.0.0.0/8\"]\n  }\n}\n"
+  },
+  "historical": {
+    "main.tf": "variable \"cidr\" {\n  default = \"0.0.0.0/0\"\n}\n\nresource \"aws_security_group\" \"open\" {\n  name = \"open\"\n  ingress {\n    from_port = 22\n    to_port = 22\n    protocol = \"tcp\"\n    cidr_blocks = [var.cidr]\n  }\n}\n",
+    "Dockerfile": "FROM ubuntu:24.04\nUSER root\nRUN apt-get update && apt-get install -y curl\nEXPOSE 22\n",
+    "pod.yaml": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: insecure\nspec:\n  hostNetwork: true\n  containers:\n    - name: app\n      image: nginx:latest\n      securityContext:\n        privileged: true\n        runAsUser: 0\n"
+  },
+  "historical-unsupported": {
+    "main.tf": "resource \"aws_security_group\" \"dynamic\" {\n  ingress {\n    from_port = 22\n    to_port = 22\n    protocol = \"tcp\"\n    cidr_blocks = [var.unresolved_cidr]\n  }\n}\n"
+  },
+  "malformed-tf": {
+    "main.tf": "resource \"aws_security_group\" \"bad\" {\n  ingress {\n"
+  },
+  "malformed-yaml": {
+    "bad.yaml": "apiVersion: v1\nkind: Pod\nmetadata: [\n"
+  },
+  "mixed": {
+    "bad.yaml": "apiVersion: v1\nkind: Pod\nmetadata: [\n",
+    "main.tf": "resource \"aws_security_group\" \"dynamic\" {\n  ingress {\n    from_port = 22\n    to_port = 22\n    protocol = \"tcp\"\n    cidr_blocks = [local.cidr]\n  }\n}\n",
+    "Dockerfile": "FROM alpine:3.24\nRUN adduser -D -u 10001 app\nUSER 10001\nHEALTHCHECK CMD [\"true\"]\n"
+  },
+  "multi-document": {
+    "namespaces.yaml": "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: secure\n---\napiVersion: v1\nkind: Namespace\nmetadata:\n  name: second\n"
+  },
+  "partial-document": {
+    "mixed.yaml": "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: secure\n---\napplication: example\nport: 8080\n"
+  },
+  "terraform-cross-file": {
+    "vars.tf": "variable \"cidr\" {\n  default = \"10.0.0.0/8\"\n}\n",
+    "main.tf": "resource \"aws_security_group\" \"dynamic\" {\n  ingress {\n    from_port = 22\n    to_port = 22\n    protocol = \"tcp\"\n    cidr_blocks = [var.cidr]\n  }\n}\n"
+  },
+  "terraform-multiple-resources": {
+    "main.tf": "resource \"aws_security_group\" \"one\" {\n  ingress {\n    from_port = 22\n    to_port = 22\n    protocol = \"tcp\"\n    cidr_blocks = [\"10.0.0.0/8\"]\n  }\n}\nresource \"aws_security_group\" \"two\" {\n  ingress {\n    from_port = 22\n    to_port = 22\n    protocol = \"tcp\"\n    cidr_blocks = [\"192.168.0.0/16\"]\n  }\n}\n"
+  },
+  "unaccounted-discovery": {
+    "configuration.txt": "FROM alpine:3.24\nRUN adduser -D -u 10001 app\nUSER 10001\nHEALTHCHECK CMD [\"true\"]\n"
+  },
+  "unrecognized-yaml": {
+    "config.yaml": "application: example\nport: 8080\n"
+  },
+  "unresolved-local": {
+    "main.tf": "resource \"aws_security_group\" \"dynamic\" {\n  ingress {\n    from_port = 22\n    to_port = 22\n    protocol = \"tcp\"\n    cidr_blocks = [local.cidr]\n  }\n}\n"
+  },
+  "whitespace-yaml": {
+    "empty.yaml": " \n \n"
+  },
+  "empty": {
+    "README.txt": "No configuration in this snapshot.\n"
+  }
+}

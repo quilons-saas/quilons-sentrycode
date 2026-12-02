@@ -1,0 +1,11 @@
+[
+  "go/src/encoding/json/internal/jsontest/_embed/canada_geometry.json.zst",
+  "go/src/encoding/json/internal/jsontest/_embed/citm_catalog.json.zst",
+  "go/src/encoding/json/internal/jsontest/_embed/golang_source.json.zst",
+  "go/src/encoding/json/internal/jsontest/_embed/string_escaped.json.zst",
+  "go/src/encoding/json/internal/jsontest/_embed/string_unicode.json.zst",
+  "go/src/encoding/json/internal/jsontest/_embed/synthea_fhir.json.zst",
+  "go/src/encoding/json/internal/jsontest/_embed/twitter_status.json.zst",
+  "go/src/encoding/json/internal/jsontest/testcase.go",
+  "go/src/encoding/json/internal/jsontest/testdata.go"
+]

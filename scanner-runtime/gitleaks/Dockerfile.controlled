@@ -1,0 +1,8 @@
+FROM scratch
+COPY --chmod=0555 gitleaks /gitleaks
+COPY --chmod=0555 quilons-gitleaks /quilons-gitleaks
+COPY --chmod=0444 quilons.toml /quilons.toml
+COPY --chmod=0444 empty.ignore /empty.ignore
+COPY third-party /third-party
+USER 65532:65532
+ENTRYPOINT ["/quilons-gitleaks"]

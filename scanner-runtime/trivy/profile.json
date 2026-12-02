@@ -1,0 +1,22 @@
+{
+  "assets": [],
+  "id": "trivy",
+  "rulesIdentity": "trivy-0.75.0-embedded-config-accounting-r1:7e31835b4c313a542406dd6e95cf2ec4fa153931817f3541aee9d10e86ac4280:b8e12b33761f4aa6d5d62ddf28ac8f81a5995f38a2887c5b18d3b0ebfd478ed3:18b17bb6bdb50b25f26fa54b26a7b4291e754f12998c55c58d2fa351c22d4a8c",
+  "schemaVersion": 1,
+  "steps": [
+    {
+      "acceptedExitCodes": [
+        0,
+        23
+      ],
+      "args": [],
+      "id": "trivy",
+      "imageRef": "quilons-controlled-trivy@sha256:59c41eda0a979aa8964bc2165d14d077dcc427cabb7d63e02c972bdeecc9133e",
+      "outputs": [
+        "trivy-report.json"
+      ],
+      "timeoutMs": 180000
+    }
+  ],
+  "version": "s02-controlled-trivy-0.75.0-accounting-r1"
+}

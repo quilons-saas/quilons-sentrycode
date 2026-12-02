@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "gitleaks",
+  "version": "s02-controlled-gitleaks-8.29.0-go-manifest-r1",
+  "rulesIdentity": "sha256:24e00d862e9ea2c60e76fe30a77920bfaabab25a82da9512181b9f0a7d8f9a6a",
+  "steps": [
+    {
+      "id": "gitleaks",
+      "imageRef": "quilons-controlled-gitleaks@sha256:f03f8e2b72e94789882f8b79bc78911078a2a7cdaf90615597fe15418d157501",
+      "args": [],
+      "acceptedExitCodes": [
+        0,
+        23
+      ],
+      "timeoutMs": 900000,
+      "outputs": [
+        "gitleaks-report.json"
+      ]
+    }
+  ],
+  "assets": []
+}

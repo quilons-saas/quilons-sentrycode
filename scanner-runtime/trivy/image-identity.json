@@ -1,0 +1,17 @@
+{
+  "binarySha256": "7e31835b4c313a542406dd6e95cf2ec4fa153931817f3541aee9d10e86ac4280",
+  "bridgeSha256": "b8e12b33761f4aa6d5d62ddf28ac8f81a5995f38a2887c5b18d3b0ebfd478ed3",
+  "imageArchiveSha256": "7e4812408f03e7c872d82c7fa1e662454f8af28a0ad45cc801abb44bec66b933",
+  "imageConfigDigest": "0ac7f3997ace0dbccbf41b99a34b4623c2e0c3506fd6cac015b96401b821ea60",
+  "imageDigest": "59c41eda0a979aa8964bc2165d14d077dcc427cabb7d63e02c972bdeecc9133e",
+  "imageRef": "quilons-controlled-trivy@sha256:59c41eda0a979aa8964bc2165d14d077dcc427cabb7d63e02c972bdeecc9133e",
+  "imageTag": "quilons-controlled-trivy:s02-20261201-183545-81f49a7f",
+  "noticeBundleSha256": "d59f0deabc21b2e260a0a22ff72f51ff4cffe6954cd8e775eab72b85e094eff9",
+  "output": "trivy-report.json",
+  "profileDigest": "38464ee2f991ccabcfdc88e68b47f2e195823d4d3caaf45d8f486c3afc62fe4c",
+  "profileId": "trivy",
+  "profileVersion": "s02-controlled-trivy-0.75.0-accounting-r1",
+  "ruleSeveritySha256": "18b17bb6bdb50b25f26fa54b26a7b4291e754f12998c55c58d2fa351c22d4a8c",
+  "rulesIdentity": "trivy-0.75.0-embedded-config-accounting-r1:7e31835b4c313a542406dd6e95cf2ec4fa153931817f3541aee9d10e86ac4280:b8e12b33761f4aa6d5d62ddf28ac8f81a5995f38a2887c5b18d3b0ebfd478ed3:18b17bb6bdb50b25f26fa54b26a7b4291e754f12998c55c58d2fa351c22d4a8c",
+  "toolVersion": "0.75.0"
+}

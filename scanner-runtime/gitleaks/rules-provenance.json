@@ -1,0 +1,15 @@
+{
+  "baselineBinarySha256": "be676942e19ad6a411f6f555c23ab9017762ccb6c690af5f58f2c0fce12f1827",
+  "boundary": "No rule definitions changed. Only the exact global Go-manifest path exclusion removed; other exclusions remain incomplete if selected. Native engine unchanged.",
+  "builtInRules": 219,
+  "correctedConfigSha256": "24e00d862e9ea2c60e76fe30a77920bfaabab25a82da9512181b9f0a7d8f9a6a",
+  "customRules": 1,
+  "embeddedDefaultBytes": 96778,
+  "embeddedDefaultOffset": 5930692,
+  "embeddedDefaultSha256": "bc60af49b13b654932915689ee88ae5ad4fd2e350732f28254016e77b1e1722f",
+  "license": "MIT",
+  "licenseSha256": "e3884b252b3bfc045e55be43a34d1e80da070bc6f804ac95bf4660e97d62ebc6",
+  "originalCustomConfigSha256": "74b93e8fe2fedd660920386eac17f904ea41b77ca19d2d57bc5c81c64201584f",
+  "removedGlobalPathExpression": "go\\.(?:mod|sum|work(?:\\.sum)?)$",
+  "sourceCommit": "ed65b65095eb699c614aa5ac058f6724539fb03f"
+}

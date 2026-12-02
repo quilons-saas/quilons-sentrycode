@@ -1,0 +1,17 @@
+{
+  "status": "controlled-integration-only",
+  "source": "github.com/securego/gosec/v2@v2.30.0",
+  "sourceChecksum": "h1:67aF6LHa7SAL6QEc4es857GrXTT50gUqmrl0XPhtDx0=",
+  "compiler": "go1.27.4",
+  "binarySha256": "7e08fec8c135dd9833d0063c0bacd352b10ba3da03ee10f5b4343bdbf5d3941e",
+  "bridgeSha256": "553a0b532e78a4ee186f0b3a52f4bfd9dd9280729d9ead227afc2f49af4e173c",
+  "imageId": "sha256:824889f1ec6df4f51af17d6f26ebf55ffe5e1e98a994c81513ea19c1394e7110",
+  "fileCount": 2021,
+  "effectiveLock": {
+    "modSha256": "a0593611e26be15a6863e803dd174a9d5aefe1d5ce4783c13d99e09180c47ddc",
+    "sumSha256": "675592e8950675b81329489234affc6123b8094b0ffd060f36c87db725fe3bae",
+    "additionsSha256": "682c367f7b7cba7a070d609790225d73148fba6f2d3f68b8aa2a8f64ea0e2753"
+  },
+  "fixtureCount": 10,
+  "evidenceSha256": "82c25173d309a73d3a54ca422c8a0a3605fbe68815c630cb5e7b3d4fbb62846b"
+}

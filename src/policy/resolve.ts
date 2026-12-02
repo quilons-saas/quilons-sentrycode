@@ -34,7 +34,7 @@ function changesLockedField(
 export function resolvePolicy(
   config: SentryCodeConfig,
   documents: Array<{ path: string; document: PolicyDocument }>,
-  options: { requiredScannersFloor?: string[] } = {}
+  options: { requiredScannersFloor?: string[]; failClosedScanners?: string[] } = {}
 ): EffectivePolicy {
   const effective: EffectivePolicy = {
     sourceDocuments: [],
@@ -76,6 +76,7 @@ export function resolvePolicy(
     if (!effective.requiredScanners.includes(scanner)) effective.requiredScanners.push(scanner);
   }
   effective.requiredScanners.sort();
+  for (const scanner of options.failClosedScanners ?? []) effective.scannerFailureModes[scanner] = 'fail';
 
   effective.fingerprint = fingerprint({
     sourceDocuments: effective.sourceDocuments,

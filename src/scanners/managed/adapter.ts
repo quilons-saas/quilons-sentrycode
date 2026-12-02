@@ -13,7 +13,7 @@ import { type GovernedAnalyzerDescriptor, validateGovernedAnalyzerDescriptor } f
 import { managedCoverageFromSarif, managedFindingsFromSarif } from './sarif.js';
 
 export interface GovernedAnalyzerRunner {
-  runRepositoryProfile(args: { runId: string; profileId: string; repositoryRoot: string; config: ScannerContext['config']; signal?: AbortSignal }): Promise<RunnerJobResponseV1>;
+  runRepositoryProfile(args: { runId: string; profileId: string; repositoryRoot: string; config: ScannerContext['config']; signal?: AbortSignal; history?: { expectedHead: string } }): Promise<RunnerJobResponseV1>;
 }
 
 function requireHex(value: unknown, label: string): string {

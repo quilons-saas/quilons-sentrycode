@@ -1,0 +1,7 @@
+{
+  "reference": "python@sha256:bf88c40985006a79ca25458159a4da1dffc457f9ae234e948b2d6df56ca5ebd2",
+  "id": "sha256:bf88c40985006a79ca25458159a4da1dffc457f9ae234e948b2d6df56ca5ebd2",
+  "platform": "linux/amd64",
+  "python": "3.13.18",
+  "distributionQualified": false
+}

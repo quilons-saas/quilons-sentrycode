@@ -1,7 +1,8 @@
 import type { SentryCodeConfig } from '../core/types.js';
-import type { RunnerJobRequestV1, RunnerJobResponseV1 } from './contracts.js';
+import type { RunnerInputPayload, RunnerJobRequestV1, RunnerJobResponseV1 } from './contracts.js';
 import { RUNNER_API_VERSION, sha256, validateRunId } from './contracts.js';
 import { snapshotRepository } from './snapshot.js';
+import { appendBoundedGitHistory } from './history-snapshot.js';
 
 export interface RunnerClientOptions {
   endpoint: string;
@@ -103,14 +104,23 @@ export class RunnerClient {
     }
   }
 
-  async runRepositoryProfile(args: { runId: string; profileId: string; repositoryRoot: string; config: SentryCodeConfig; signal?: AbortSignal }): Promise<RunnerJobResponseV1> {
+  async runRepositoryProfile(args: { runId: string; profileId: string; repositoryRoot: string; config: SentryCodeConfig; signal?: AbortSignal; history?: { expectedHead: string } }): Promise<RunnerJobResponseV1> {
     validateRunId(args.runId);
     // Do not submit a job that was cancelled before or during local capture.
     const ensureActive = () => { if (args.signal?.aborted) throw new Error('Runner request cancelled'); };
     ensureActive();
-    const input = await snapshotRepository(args.repositoryRoot, args.config);
+    const baseInput = await snapshotRepository(args.repositoryRoot, args.config);
     ensureActive();
-    const request: RunnerJobRequestV1 = { schemaVersion: RUNNER_API_VERSION, runId: args.runId, scope: { tenant: this.options.tenant, project: this.options.project }, profileId: args.profileId, input };
+    const input = args.history ? await appendBoundedGitHistory(args.repositoryRoot, baseInput, args.history.expectedHead) : baseInput;
+    ensureActive();
+    return this.runCapturedProfile({ runId: args.runId, profileId: args.profileId, input, ...(args.signal ? { signal: args.signal } : {}) });
+  }
+
+  /** Execute an already independently captured input through the existing authenticated transport. */
+  async runCapturedProfile(args: { runId: string; profileId: string; input: RunnerInputPayload; signal?: AbortSignal }): Promise<RunnerJobResponseV1> {
+    validateRunId(args.runId);
+    if (args.signal?.aborted) throw new Error('Runner request cancelled');
+    const request: RunnerJobRequestV1 = { schemaVersion: RUNNER_API_VERSION, runId: args.runId, scope: { tenant: this.options.tenant, project: this.options.project }, profileId: args.profileId, input: args.input };
     const controller = new AbortController();
     let timedOut = false;
     let externallyCancelled = false;

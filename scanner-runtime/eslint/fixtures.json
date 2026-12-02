@@ -1,0 +1,80 @@
+[
+  {
+    "id": "js-vulnerable",
+    "path": "src/vulnerable.js",
+    "text": "export function run(input) { return eval(input); }\n",
+    "rule": "security/detect-eval-with-expression"
+  },
+  {
+    "id": "js-corrected",
+    "path": "src/corrected.js",
+    "text": "export function run(input) { return JSON.parse(input); }\n",
+    "clean": true
+  },
+  {
+    "id": "ts-vulnerable",
+    "path": "src/vulnerable.ts",
+    "text": "export function run(input: string): unknown { return eval(input); }\n",
+    "rule": "security/detect-eval-with-expression"
+  },
+  {
+    "id": "ts-corrected",
+    "path": "src/corrected.ts",
+    "text": "export function run(input: string): unknown { return JSON.parse(input); }\n",
+    "clean": true
+  },
+  {
+    "id": "tsx-vulnerable",
+    "path": "src/component.tsx",
+    "text": "export const X = (p: {x: string}) => <div>{eval(p.x)}</div>;\n",
+    "rule": "security/detect-eval-with-expression"
+  },
+  {
+    "id": "jsx-corrected",
+    "path": "src/component.jsx",
+    "text": "export const X = () => <div>safe</div>;\n",
+    "clean": true
+  },
+  {
+    "id": "cjs-vulnerable",
+    "path": "nested/vulnerable.cjs",
+    "text": "module.exports = function(x) { return eval(x); };\n",
+    "rule": "security/detect-eval-with-expression"
+  },
+  {
+    "id": "mts-corrected",
+    "path": "nested/corrected.mts",
+    "text": "export const f = (s: string) => JSON.parse(s);\n",
+    "clean": true
+  },
+  {
+    "id": "cts-vulnerable",
+    "path": "nested/vulnerable.cts",
+    "text": "const f = (s: string) => eval(s); module.exports = f;\n",
+    "rule": "security/detect-eval-with-expression"
+  },
+  {
+    "id": "suppression",
+    "path": "src/suppressed.ts",
+    "text": "/* eslint-disable */\nexport const f = (s: string) => eval(s);\n",
+    "rule": "security/detect-eval-with-expression"
+  },
+  {
+    "id": "malformed-js",
+    "path": "src/broken.js",
+    "text": "const = ;\n",
+    "fatal": true
+  },
+  {
+    "id": "malformed-ts",
+    "path": "src/broken.ts",
+    "text": "export const broken: = ;\n",
+    "fatal": true
+  },
+  {
+    "id": "mjs-held-out",
+    "path": "nested/held-out.mjs",
+    "text": "export function f(data) { return new RegExp(data); }\n",
+    "rule": "security/detect-non-literal-regexp"
+  }
+]

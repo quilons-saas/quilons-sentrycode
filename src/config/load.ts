@@ -101,6 +101,7 @@ function consumerConfigs(value: unknown): ConsumerConfig[] {
 function mergeConfig(raw: Record<string, unknown>): SentryCodeConfig {
   if (raw.schemaVersion !== undefined && raw.schemaVersion !== 1) throw new Error('Unsupported config schemaVersion; expected 1');
   const scan = raw.scan === undefined ? {} : asObject(raw.scan, 'scan');
+  const kingfisher = raw.kingfisher === undefined ? {} : asObject(raw.kingfisher, 'kingfisher');
   const secrets = raw.secrets === undefined ? {} : asObject(raw.secrets, 'secrets');
   const dependencies = raw.dependencies === undefined ? {} : asObject(raw.dependencies, 'dependencies');
   const dependencyMaintenance = dependencies.maintenance === undefined ? {} : asObject(dependencies.maintenance, 'dependencies.maintenance');
@@ -119,6 +120,7 @@ function mergeConfig(raw: Record<string, unknown>): SentryCodeConfig {
   const incremental = raw.incremental === undefined ? {} : asObject(raw.incremental, 'incremental');
   const execution = raw.execution === undefined ? {} : asObject(raw.execution, 'execution');
   const runner = execution.runner === undefined ? {} : asObject(execution.runner, 'execution.runner');
+  if (runner.autoSelectGroupA !== undefined && typeof runner.autoSelectGroupA !== 'boolean') throw new Error('execution.runner.autoSelectGroupA must be a boolean');
   const compliance = raw.compliance === undefined ? {} : asObject(raw.compliance, 'compliance');
   const craReporting = raw.craReporting === undefined ? {} : asObject(raw.craReporting, 'craReporting');
   const offline = raw.offline === undefined ? {} : asObject(raw.offline, 'offline');
@@ -154,6 +156,11 @@ function mergeConfig(raw: Record<string, unknown>): SentryCodeConfig {
 
   return {
     schemaVersion: 1,
+    kingfisher: {
+      enabled: typeof kingfisher.enabled === 'boolean' ? kingfisher.enabled : DEFAULT_CONFIG.kingfisher.enabled,
+      imageRef: typeof kingfisher.imageRef === 'string' ? kingfisher.imageRef : DEFAULT_CONFIG.kingfisher.imageRef,
+      toolVersion: typeof kingfisher.toolVersion === 'string' ? kingfisher.toolVersion : DEFAULT_CONFIG.kingfisher.toolVersion
+    },
     scan: {
       include: stringArray(scan.include, DEFAULT_CONFIG.scan.include, 'scan.include'),
       exclude: stringArray(scan.exclude, DEFAULT_CONFIG.scan.exclude, 'scan.exclude'),
@@ -309,7 +316,9 @@ function mergeConfig(raw: Record<string, unknown>): SentryCodeConfig {
         tenant: typeof runner.tenant === 'string' ? runner.tenant : DEFAULT_CONFIG.execution.runner.tenant,
         project: typeof runner.project === 'string' ? runner.project : DEFAULT_CONFIG.execution.runner.project,
         timeoutMs: typeof runner.timeoutMs === 'number' && runner.timeoutMs > 0 ? runner.timeoutMs : DEFAULT_CONFIG.execution.runner.timeoutMs,
-        profiles: stringRecord(runner.profiles, DEFAULT_CONFIG.execution.runner.profiles, 'execution.runner.profiles')
+        profiles: stringRecord(runner.profiles, DEFAULT_CONFIG.execution.runner.profiles, 'execution.runner.profiles'),
+        // Existing explicitly enumerated profile maps retain manual semantics unless opted in.
+        autoSelectGroupA: typeof runner.autoSelectGroupA === 'boolean' ? runner.autoSelectGroupA : runner.profiles === undefined
       }
     },
     compliance: {

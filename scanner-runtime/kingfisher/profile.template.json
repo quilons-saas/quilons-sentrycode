@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "kingfisher-governed",
+  "version": "1.0.0",
+  "rulesIdentity": "KINGFISHER_RULESET_MUST_BE_REVIEWED",
+  "steps": [
+    {
+      "id": "kingfisher",
+      "imageRef": "REPLACE_WITH_LICENSE_APPROVED_IMMUTABLE_IMAGE",
+      "args": [],
+      "acceptedExitCodes": [
+        0,
+        200
+      ],
+      "timeoutMs": 120000,
+      "outputs": [
+        "kingfisher-report.json"
+      ]
+    }
+  ],
+  "assets": []
+}

@@ -1,10 +1,16 @@
 #!/usr/bin/env node
+import { GitleaksScanner } from '../scanners/managed/gitleaks.js';
+import { GosecScanner } from '../scanners/managed/gosec.js';
+import { BanditScanner } from '../scanners/managed/bandit.js';
+import { EslintScanner } from '../scanners/managed/eslint.js';
+import { TrivyScanner } from '../scanners/managed/trivy.js';
 import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { resolveRepository } from '../core/repository.js';
 import { loadConfig } from '../config/load.js';
 import { runScan } from '../core/engine.js';
 import { SecretsScanner } from '../scanners/secrets/scanner.js';
+import { KingfisherScanner } from '../scanners/managed/kingfisher.js';
 import { DependencyScanner } from '../scanners/dependencies/scanner.js';
 import { SupplyChainScanner } from '../scanners/supply-chain/scanner.js';
 import { SastScanner } from '../scanners/sast/scanner.js';
@@ -779,7 +785,7 @@ async function main(): Promise<number> {
     const report = await runScan({
       repository,
       config,
-      scanners: [new SecretsScanner(), new DependencyScanner(), new SupplyChainScanner(), new SastScanner(), new ExternalSastScanner(), new GitAssuranceScanner(), new ProvenanceScanner(), new AutomotiveScanner()],
+      scanners: [new SecretsScanner(), new GitleaksScanner(), new GitleaksScanner(true), new GosecScanner(), new BanditScanner(), new EslintScanner(), new TrivyScanner(), new KingfisherScanner(), new DependencyScanner(), new SupplyChainScanner(), new SastScanner(), new ExternalSastScanner(), new GitAssuranceScanner(), new ProvenanceScanner(), new AutomotiveScanner()],
       execution,
       ...(options.service ? { service: options.service } : {})
     });

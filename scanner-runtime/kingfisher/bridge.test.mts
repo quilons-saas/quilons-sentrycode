@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {scrubSarif,safePath} from './bridge.mjs';
+const native=(secrets:boolean)=>Buffer.from(JSON.stringify({version:'2.1.0',runs:[{tool:{driver:{name:'Kingfisher'}},results:secrets?[{ruleId:'betterleaks.aws',locations:[{physicalLocation:{artifactLocation:{uri:'src/config.txt'},region:{startLine:3}}}],message:{text:'FAKE-SECRET-NEVER-EMIT'}}]:[]}]}));
+test('sanitizes native Kingfisher findings',()=>{const result=scrubSarif(native(true),2,'2.12.0');const out=result.bytes.toString();assert.equal(result.count,1);assert.ok(!out.includes('FAKE-SECRET'));assert.equal(JSON.parse(out).findings[0].ruleId,'betterleaks.aws');});
+test('safe clean report',()=>{const result=scrubSarif(native(false),2,'2.12.0');assert.equal(result.count,0);});
+test('fails closed on invalid identity and scope',()=>{assert.throws(()=>scrubSarif(native(true),0,'2.12.0'));assert.throws(()=>scrubSarif(native(true),1,'garbage'));assert.throws(()=>safePath('../escape'));});
+test('rejects malformed report and untrusted paths',()=>{assert.throws(()=>scrubSarif(Buffer.from('{}'),1,'2.12.0'));const bad=JSON.parse(native(true).toString());bad.runs[0].results[0].locations[0].physicalLocation.artifactLocation.uri='/etc/passwd';assert.throws(()=>scrubSarif(Buffer.from(JSON.stringify(bad)),1,'2.12.0'));});
+test('historic findings preserve commit attribution and never expose secrets',()=>{
+ const commit='a'.repeat(40);
+ const sarif=JSON.parse(native(true).toString());
+ sarif.runs[0].results[0].locations[0].physicalLocation.artifactLocation.uri=`__quilons_history__/${commit}/src/config.txt`;
+ const output=scrubSarif(Buffer.from(JSON.stringify(sarif)),2,'2.13.0').bytes.toString();
+ const finding=JSON.parse(output).findings[0];
+ assert.equal(finding.commit,commit);
+ assert.equal(finding.path,'src/config.txt');
+ assert.equal(output.includes('FAKE-SECRET'),false);
+ sarif.runs[0].results[0].locations[0].physicalLocation.artifactLocation.uri='__quilons_history__/not-a-commit/src/config.txt';
+ assert.throws(()=>scrubSarif(Buffer.from(JSON.stringify(sarif)),2,'2.13.0'));
+});

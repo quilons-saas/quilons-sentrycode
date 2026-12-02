@@ -1,0 +1,22 @@
+{
+  "assets": [],
+  "id": "eslint",
+  "rulesIdentity": "eslint-security-4.2.0-syntax-only-no-inline:795569947cc6828d134751c94cd0bf5344a5b3edbc4f0a72d22f9b6676eb6fa7:7a857fb6242eedd8e5b9112bfd25d888613c0b679c39edbca59012998f81179b",
+  "schemaVersion": 1,
+  "steps": [
+    {
+      "acceptedExitCodes": [
+        0,
+        23
+      ],
+      "args": [],
+      "id": "eslint",
+      "imageRef": "quilons-controlled-eslint@sha256:8d83dfb503ff3c183c766a9a3f052363193ddaf838bcf0116204f1ce352dff5d",
+      "outputs": [
+        "eslint-report.json"
+      ],
+      "timeoutMs": 180000
+    }
+  ],
+  "version": "s02-controlled-eslint-9.39.5-node-22.23.5"
+}

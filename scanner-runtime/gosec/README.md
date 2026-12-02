@@ -1,0 +1,7 @@
+# Controlled gosec worker — S02
+
+Use the exact qualified image and profile, not a mutable tag. Provision `profile.json` alone in the operator-managed `gosec` profile directory. Opt in with `execution.runner.profiles.gosec: gosec` and explicit tenant/project. The scanner examines the selected full repository snapshot, not an incremental subset; offline missing dependencies and platform-excluded files are incomplete coverage. Findings preserve native severity and confidence.
+
+The worker is built from authenticated gosec v2.30.0, Go 1.27.4 and the static bridge. The worker qualification FIX1 package supplies the authenticated source acquisition and lock checks, the toolchain selection and rebuild scripts. The DATA_PRUNE package removes exactly the nine paths in `excluded-test-files.json`, verifies the remaining filesystem, and constructs the final scratch image. Do not copy the full administrative Go image into distribution. The pinned image is for controlled integration only; final release qualification remains required.
+
+The managed runner uses the tested 2 CPU / 2 GiB / 128 PID / 768 MiB tmpfs limits only for this exact digest. The worker remains non-root, read-only and network-disabled. Administrative report access must be appropriately configured; no additional worker capability is required. Set runner and scanner timeouts to accommodate the bounded 12-minute bridge and 15-minute profile.

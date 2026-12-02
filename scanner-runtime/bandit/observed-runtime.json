@@ -1,0 +1,2426 @@
+[
+  {
+    "apkOwner": "/lib/ld-musl-x86_64.so.1 is owned by musl-1.2.5-r24",
+    "bytes": 666216,
+    "native": true,
+    "path": "/lib/ld-musl-x86_64.so.1",
+    "realPath": "/lib/ld-musl-x86_64.so.1",
+    "sha256": "01e3b793ecda1146c4853dfa350e0515f2137f380fb9fa2370428f7bf9481148"
+  },
+  {
+    "apkOwner": "/usr/lib/libbz2.so.1.0.8 is owned by libbz2-1.0.8-r6",
+    "bytes": 78480,
+    "native": true,
+    "path": "/usr/lib/libbz2.so.1.0.8",
+    "realPath": "/usr/lib/libbz2.so.1.0.8",
+    "sha256": "5d1515e67fc6d35ca88c2911c60c9cb4802bb34149b219e9153e6b77f22bd9e5"
+  },
+  {
+    "apkOwner": "/usr/lib/libcrypto.so.3 is owned by libcrypto3-3.5.9-r0",
+    "bytes": 4993808,
+    "native": true,
+    "path": "/usr/lib/libcrypto.so.3",
+    "realPath": "/usr/lib/libcrypto.so.3",
+    "sha256": "e1bc9392eb00116f8bc5ea5c1b9931d58e9013a987214a98b1e5695c7ada193d"
+  },
+  {
+    "apkOwner": "/usr/lib/liblzma.so.5.8.4 is owned by xz-libs-5.8.4-r0",
+    "bytes": 227192,
+    "native": true,
+    "path": "/usr/lib/liblzma.so.5.8.4",
+    "realPath": "/usr/lib/liblzma.so.5.8.4",
+    "sha256": "334e492c72edeeaa6c1b65ecb0ddd877a27e4ac43102bdfb7134e1f5a1572bc8"
+  },
+  {
+    "apkOwner": "/usr/lib/libz.so.1.3.2 is owned by zlib-1.3.2-r1",
+    "bytes": 108376,
+    "native": true,
+    "path": "/usr/lib/libz.so.1.3.2",
+    "realPath": "/usr/lib/libz.so.1.3.2",
+    "sha256": "a6e95f65e8229400707bca29b055fee31c64e6d5bec4355d6db979f49b7d9cc9"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 14000,
+    "native": true,
+    "path": "/usr/local/bin/python3.13",
+    "realPath": "/usr/local/bin/python3.13",
+    "sha256": "b29ece733e8e4bcde009d08b6fd6d3db966484513b8655baca0feb44e401ecad"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5894656,
+    "native": true,
+    "path": "/usr/local/lib/libpython3.13.so.1.0",
+    "realPath": "/usr/local/lib/libpython3.13.so.1.0",
+    "sha256": "691154c5a0524e8c86bda9aaeaf7580b9da214abf444721432bb97dc74f5cead"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5218,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/__future__.py",
+    "realPath": "/usr/local/lib/python3.13/__future__.py",
+    "sha256": "981d4c398849f9ebcab72300d9c1fe288fd6d7f28957b3b3fa3a493a5836d95c"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 32668,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/_collections_abc.py",
+    "realPath": "/usr/local/lib/python3.13/_collections_abc.py",
+    "sha256": "87601195497fde3b7cea03bce396e1b713c17af3d273298d99d3bc0147f745b9"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3068,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/_colorize.py",
+    "realPath": "/usr/local/lib/python3.13/_colorize.py",
+    "sha256": "0d0c7ff11790f420c2a4d1c0c17bfe0f797b273e7e79e5c598ef17d1df0f2eaa"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 8735,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/_compat_pickle.py",
+    "realPath": "/usr/local/lib/python3.13/_compat_pickle.py",
+    "sha256": "028d2d9845d7acac2e1ceb565aacaee64e3f8019fba96174d65eff1609b50cd0"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5681,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/_compression.py",
+    "realPath": "/usr/local/lib/python3.13/_compression.py",
+    "sha256": "3ad5d60627477a60939ee44fc1bb3a05dbe8fb52f0f75039b8f5d8f1a278b981"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 9265,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/_opcode_metadata.py",
+    "realPath": "/usr/local/lib/python3.13/_opcode_metadata.py",
+    "sha256": "9a27d5830732442110b5945ddac1668db17abb51c44882ba9d4a8536bcc0ea1c"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2699,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/_sitebuiltins.py",
+    "realPath": "/usr/local/lib/python3.13/_sitebuiltins.py",
+    "sha256": "f688c89b860d5839aff1047d4f3df6c9695f136e2ae8a167bbbfa51846bbdaa5"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5893,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/_weakrefset.py",
+    "realPath": "/usr/local/lib/python3.13/_weakrefset.py",
+    "sha256": "91895a451d06e9f521a1171b31b9b19bc9740f35af00d4fa106338ab7167c9ac"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 6538,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/abc.py",
+    "realPath": "/usr/local/lib/python3.13/abc.py",
+    "sha256": "e558702a95cdce3febd289da021715d2b92bc43995b8a1bc58dfa1c3d8010287"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 102948,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/argparse.py",
+    "realPath": "/usr/local/lib/python3.13/argparse.py",
+    "sha256": "51d0cac86f746dccdb2488515ee0c2ad0969c599a0e2d6006cdbbce5cd00b3cb"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 65339,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/ast.py",
+    "realPath": "/usr/local/lib/python3.13/ast.py",
+    "sha256": "7514eb7df98b1b76eab160ca2a83e6e9a9f3219a4659808cd9fd278b524ede1b"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 22317,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/base64.py",
+    "realPath": "/usr/local/lib/python3.13/base64.py",
+    "sha256": "a80fc2454f7a0ad644f02259184de5b52084392ddb8b41c1ce372e50a09f3993"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3423,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/bisect.py",
+    "realPath": "/usr/local/lib/python3.13/bisect.py",
+    "sha256": "f1cf7b85fc36b5da249813fc5ab97d9464f8cc1bc817f7146206fa2713e35999"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 11969,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/bz2.py",
+    "realPath": "/usr/local/lib/python3.13/bz2.py",
+    "sha256": "b217459e4c74ccb3da3a44b51dd335cfddcbe9d3014b3279dda1c1a7ca448c08"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 36978,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/codecs.py",
+    "realPath": "/usr/local/lib/python3.13/codecs.py",
+    "sha256": "2f278497548b8313580b247a1097a0a304e5087a355ebb11a92ec685fa9e63ff"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 52752,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/collections/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/collections/__init__.py",
+    "sha256": "f1bcb4869aeb72253315fcf04646eb3a87e7140afec65bda6500aa609fc2f641"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4062,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/colorsys.py",
+    "realPath": "/usr/local/lib/python3.13/colorsys.py",
+    "sha256": "65e3dfbf7bad61d4d7d7731a69dd7e75a347fd350d91327a51010a94e6fd2f1d"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 54531,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/configparser.py",
+    "realPath": "/usr/local/lib/python3.13/configparser.py",
+    "sha256": "17735be1286d689b6002c51b6c493187bae76fcc6222e6b7386d53b7cb367e3a"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 27801,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/contextlib.py",
+    "realPath": "/usr/local/lib/python3.13/contextlib.py",
+    "sha256": "c1e0d67b2007de11ae93cd36cf6faf38d9ab32656a832d592a49325eec579f96"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 8975,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/copy.py",
+    "realPath": "/usr/local/lib/python3.13/copy.py",
+    "sha256": "d6b858961b91b48a4bf5a115b0420c890d677bdf058ab2323a8a75298eed47db"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 7614,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/copyreg.py",
+    "realPath": "/usr/local/lib/python3.13/copyreg.py",
+    "sha256": "c8eda41f05c6bf95a4da4726a530409d2485ae060b8d019b3a8034389a15d3e9"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 20125,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/csv.py",
+    "realPath": "/usr/local/lib/python3.13/csv.py",
+    "sha256": "0e14d96b675980e1f972e069083994b13164d05a9d84817c8bb9fefcb13c65c3"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 66476,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/dataclasses.py",
+    "realPath": "/usr/local/lib/python3.13/dataclasses.py",
+    "sha256": "71aef7961f18bacf223566a83730def028c7fd3d6854b2d27ee23732f3d10f83"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 268,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/datetime.py",
+    "realPath": "/usr/local/lib/python3.13/datetime.py",
+    "sha256": "ef20dc6b3554cd585dddffdc573f1f9a7a54c522f2a3fb4576c44edbb1e14238"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2798,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/decimal.py",
+    "realPath": "/usr/local/lib/python3.13/decimal.py",
+    "sha256": "ed070025c9742f71f7ea92ec1a3d24f85b3199dd79b9d15a141716154e647989"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 40962,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/dis.py",
+    "realPath": "/usr/local/lib/python3.13/dis.py",
+    "sha256": "1852129bf55039f192d90174334fbe459d5f982cae33a04e700fe7cdb2748a51"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1764,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/email/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/email/__init__.py",
+    "sha256": "e4f46e3414c4602c9abb8b404a45e84412fc49dbe38a3d163f9575132dc7c93e"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 8542,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/email/_encoded_words.py",
+    "realPath": "/usr/local/lib/python3.13/email/_encoded_words.py",
+    "sha256": "a3c3de0ee744eef46a351d6b1eb21abd6c47aa1a534a52339bca4c6100c357d7"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 18126,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/email/_parseaddr.py",
+    "realPath": "/usr/local/lib/python3.13/email/_parseaddr.py",
+    "sha256": "4ffb36796b7c44165ed1b5562c24e32dbaa8b937eeb0171cacc2549c96ffc375"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 15544,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/email/_policybase.py",
+    "realPath": "/usr/local/lib/python3.13/email/_policybase.py",
+    "sha256": "00074ae864bf436b89afbe35179126b9d27f875f2e731616a8be1056a6101625"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3551,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/email/base64mime.py",
+    "realPath": "/usr/local/lib/python3.13/email/base64mime.py",
+    "sha256": "e2b4b87a5f42a8c5780e343f675513bbcc6abdd23fa14f8f1a7d4f7d72304770"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 16970,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/email/charset.py",
+    "realPath": "/usr/local/lib/python3.13/email/charset.py",
+    "sha256": "622646159b595f777fe1579e34ad55c38193afcb8b842b9ba0f36877a77951cc"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1778,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/email/encoders.py",
+    "realPath": "/usr/local/lib/python3.13/email/encoders.py",
+    "sha256": "690b275529788cc48e8f541a2aef321dc31e92f75764ac7924896db72d8a9555"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3814,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/email/errors.py",
+    "realPath": "/usr/local/lib/python3.13/email/errors.py",
+    "sha256": "dbfb4bbfc85e9d556d3385dc6356518846d8a122bc643b171ea61b6e8dc42c8b"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 22869,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/email/feedparser.py",
+    "realPath": "/usr/local/lib/python3.13/email/feedparser.py",
+    "sha256": "1c50d486f2bef9b18debcb06ff552f45c83ec6c9a47b4ef257eb0f1f58b3f6bf"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 24428,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/email/header.py",
+    "realPath": "/usr/local/lib/python3.13/email/header.py",
+    "sha256": "730f58dbc596e9e984dd0f5765667f8609462e9905f3c0200ba14c8cbcbf9c45"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2129,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/email/iterators.py",
+    "realPath": "/usr/local/lib/python3.13/email/iterators.py",
+    "sha256": "1080a2d03779176d6d45f6ecd976dbe69f5579f7e4e83b75224c3f92fd258102"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 48433,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/email/message.py",
+    "realPath": "/usr/local/lib/python3.13/email/message.py",
+    "sha256": "3f56f7a4f21362122cd53c38fb2ca6280e21970356fc64f536e3b5ce0caa3871"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4975,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/email/parser.py",
+    "realPath": "/usr/local/lib/python3.13/email/parser.py",
+    "sha256": "2c0e94c075ba4c46b64d51483d7a89e01cb10940d4f06eb06969d8d5a014a63c"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 9871,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/email/quoprimime.py",
+    "realPath": "/usr/local/lib/python3.13/email/quoprimime.py",
+    "sha256": "3bc8333228477e379fe87c276a9c9223ba0c8ab15e468503cf7eefbb9f66898a"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 16752,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/email/utils.py",
+    "realPath": "/usr/local/lib/python3.13/email/utils.py",
+    "sha256": "6ca3d1b53285ec267213476a8403dafb554bce4d271b53a73e34019cb44b8cae"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 6020,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/encodings/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/encodings/__init__.py",
+    "sha256": "3a8c3b489e90381552e06171f4a03e4097b77a675795974e9b0d10338729003e"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 16011,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/encodings/aliases.py",
+    "realPath": "/usr/local/lib/python3.13/encodings/aliases.py",
+    "sha256": "368bf46e530f71d2defa1e2ff305f7d887584898e624cd36c75413fa23d5b333"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1005,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/encodings/utf_8.py",
+    "realPath": "/usr/local/lib/python3.13/encodings/utf_8.py",
+    "sha256": "ba0cac060269583523ca9506473a755203037c57d466a11aa89a30a5f6756f3d"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 85627,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/enum.py",
+    "realPath": "/usr/local/lib/python3.13/enum.py",
+    "sha256": "e191c67b2e1e9bce063112e24b957fadf42960a2f633d4f77436074c18930fd6"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 6180,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/fnmatch.py",
+    "realPath": "/usr/local/lib/python3.13/fnmatch.py",
+    "sha256": "95391dac2ce9f60084d65eba2f4b9d9735e28136d55b684e1fde7d6342555963"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 40090,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/fractions.py",
+    "realPath": "/usr/local/lib/python3.13/fractions.py",
+    "sha256": "0669c58fc593177e76f879e92598886747dc69747223bf7f54a9c405aa91286d"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 39065,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/functools.py",
+    "realPath": "/usr/local/lib/python3.13/functools.py",
+    "sha256": "c95756a4d9bfb159e9cbda243f9d62b0d10860bb68f9a5a37880d3cae44b2175"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 6247,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/genericpath.py",
+    "realPath": "/usr/local/lib/python3.13/genericpath.py",
+    "sha256": "cdac5a68dd738051e0d66fc81d5947d6a1776248fc6fe862253477608d870ec4"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 21673,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/gettext.py",
+    "realPath": "/usr/local/lib/python3.13/gettext.py",
+    "sha256": "7178d6ebdd0647b003da0ccdffb9431bc5fcf5c3822a247b578fdb745162865d"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 20928,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/glob.py",
+    "realPath": "/usr/local/lib/python3.13/glob.py",
+    "sha256": "e6693972d5999ae0be42f49f6192e1c3d24f3f1e6eeca1f95dfa0b5dae74fe07"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 9446,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/hashlib.py",
+    "realPath": "/usr/local/lib/python3.13/hashlib.py",
+    "sha256": "f129b330e6ab878a96085843b3606acd7d157b8fe6edfa15e37fa13988cef19c"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4775,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/html/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/html/__init__.py",
+    "sha256": "923d82d821e75e8d235392c10c145ab8587927b3faf9c952bbd48081eebd8522"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 75512,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/html/entities.py",
+    "realPath": "/usr/local/lib/python3.13/html/entities.py",
+    "sha256": "d9c65fb2828dbc1f3e399058a341d51e9375ec5bca95a8e92599c41bd5b78bde"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4767,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/__init__.py",
+    "sha256": "72b07de4133a7e39b2f6a7920465669aa04626f217e800779587bc0713fe002e"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1354,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/_abc.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/_abc.py",
+    "sha256": "80aab7931dc999dee581c8b8b56fcd973fe156335a96ceeaf6acfc03cebf10e8"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 57942,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/_bootstrap.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/_bootstrap.py",
+    "sha256": "cec8963970494ea46eaa12073b8ba4c04963b1d1cf4329313c8014925ed0cb12"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 73410,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/_bootstrap_external.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/_bootstrap_external.py",
+    "sha256": "283ca9ae00bd7758aa006df9be93f4b6b8d3228e3509f662cf54b1518797fbde"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 7659,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/abc.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/abc.py",
+    "sha256": "4b60dae2e577064c376b1e594053909bf7fd790b4651f86d02c0915f327642ca"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 934,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/machinery.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/machinery.py",
+    "sha256": "2e558d293587d18a5919f7093f8c5c10ea54dd9336f6b2c4ed9d6233c114652a"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 34091,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/metadata/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/metadata/__init__.py",
+    "sha256": "5476c7c22a65f9e8b5a07b799336d87fa70e792758fd95b161b53b530e3b2654"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2407,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/metadata/_adapters.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/metadata/_adapters.py",
+    "sha256": "c46791664cc0720374649414d0afdf24ca709580ce9feea0a25a4f76441677c1"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 743,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/metadata/_collections.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/metadata/_collections.py",
+    "sha256": "089d0e4c21c88d6034648552e2fa0e440b27d91e11d9c40112d3ec6442690126"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2895,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/metadata/_functools.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/metadata/_functools.py",
+    "sha256": "3ec636fb8aeb297e1155e442d681a9d65075a660bd78a37cf3f7fe6c3f6e3a80"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2068,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/metadata/_itertools.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/metadata/_itertools.py",
+    "sha256": "72faffdaff0145bc5c225e71e6575fa9d1e3848f188bcb3cca4e741bf9e6ea34"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1801,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/metadata/_meta.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/metadata/_meta.py",
+    "sha256": "9f167b0bc19595c04500a5b254e9ff767ee8b7fb7005c6e6d4d9af8c87ad0472"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2166,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/metadata/_text.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/metadata/_text.py",
+    "sha256": "1c2b0592c66924b7933f734493f9e0ac079755146d4ebb7287d78e001a113f80"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 703,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/resources/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/resources/__init__.py",
+    "sha256": "dc9fb6eb542ace0fb59017a7315b0eb2f268d7d11b52662a8c792b6568851ce3"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5616,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/resources/_common.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/resources/_common.py",
+    "sha256": "f476de9f54ce40631f28b7175eef8f2d3deeac748ea77e2f9b10938fb31297e8"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2651,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/resources/_functional.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/resources/_functional.py",
+    "sha256": "98b5380f04a587cff62175aac0a39f3d5c7246a004a41dc1e174df471af75f73"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5203,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/resources/abc.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/resources/abc.py",
+    "sha256": "a726c48590b21ba5532f0c654735991571bc0ecafe88145cb8891d82cd364e5e"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 11199,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/importlib/util.py",
+    "realPath": "/usr/local/lib/python3.13/importlib/util.py",
+    "sha256": "47eed68cfc84cdb4950edc092fc1a81abf37b47cadd6ff68d3460b1c9f536e9b"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 129496,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/inspect.py",
+    "realPath": "/usr/local/lib/python3.13/inspect.py",
+    "sha256": "b56e92a94bd48d89e44b8a4cdaa3a16f4d69df06c8500fce737c7cc879b0c982"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3582,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/io.py",
+    "realPath": "/usr/local/lib/python3.13/io.py",
+    "sha256": "7cec3cb8ac004058dd0a5af246e6d950fb59c7ddd0058fda48bcb3fcb98d8822"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 81845,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/ipaddress.py",
+    "realPath": "/usr/local/lib/python3.13/ipaddress.py",
+    "sha256": "00c4ce7f1b8ec798b7b3ebeaf5def4fa7b6e410172747f360b8235233eba56f3"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 14147,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/json/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/json/__init__.py",
+    "sha256": "43e38afede6d52ae0d602a42209b9959fc66d6020a25bcf15921446f5d1c262f"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 12877,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/json/decoder.py",
+    "realPath": "/usr/local/lib/python3.13/json/decoder.py",
+    "sha256": "dc98d3e677612ea7311303f06a144cec6b91ebadc7ec037d1777501647578a07"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 16199,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/json/encoder.py",
+    "realPath": "/usr/local/lib/python3.13/json/encoder.py",
+    "sha256": "bfaf651515edeb7b8c4d4aef5fcd2a650d817e47ec85ac4606e5be2e4dd5bbb4"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2434,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/json/scanner.py",
+    "realPath": "/usr/local/lib/python3.13/json/scanner.py",
+    "sha256": "572958017eae8842eeddd0e3d18d3c56cc0a197348224915e1d87ce937841764"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1073,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/keyword.py",
+    "realPath": "/usr/local/lib/python3.13/keyword.py",
+    "sha256": "18c2be738c04ad20ad375f6a71db34b3823c7f40b0340f5294d0e89f3c9b093b"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 27104,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/_bisect.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/_bisect.cpython-313-x86_64-linux-musl.so",
+    "sha256": "ca3e151142077d88d22b353058eb5a1ec8c41a3ea76a5dada16737b257f8d105"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 48128,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/_blake2.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/_blake2.cpython-313-x86_64-linux-musl.so",
+    "sha256": "be77597b61e86fa20397948fb6621e1407e559a3606ca99f8cfb1d0f8dd5a309"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 27288,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/_bz2.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/_bz2.cpython-313-x86_64-linux-musl.so",
+    "sha256": "2cd26484ddd1b92a8e260f3c75e8ab5587485a9ab2617c87c4fcda8c7d01aa5e"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 40904,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/_csv.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/_csv.cpython-313-x86_64-linux-musl.so",
+    "sha256": "58fa8e110b6561ec75d8f8623c3441772f22c4021a29df2a0c378e85c1cd137d"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 124792,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/_datetime.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/_datetime.cpython-313-x86_64-linux-musl.so",
+    "sha256": "a99b6cd45eeb13dfb15618ea5a1581bd5dec87b8b67e4268196b7638c3fb4e9a"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 350080,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/_decimal.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/_decimal.cpython-313-x86_64-linux-musl.so",
+    "sha256": "4e9222421e0a27c4d8d3eb9db7aafc5545e069e2d58241d4072dc8ed10544583"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 87768,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/_elementtree.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/_elementtree.cpython-313-x86_64-linux-musl.so",
+    "sha256": "9681790f1fe1a3448b1a2c8bd8aacf22b9ffcb889a8f13470f8a66aba7b41496"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 67416,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/_hashlib.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/_hashlib.cpython-313-x86_64-linux-musl.so",
+    "sha256": "7203bbd0d83c21d0b61cb8a79a81163fc5b1bac0a4e2ca864aee729ea382a9b2"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 48264,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/_json.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/_json.cpython-313-x86_64-linux-musl.so",
+    "sha256": "ce79002af07a691cb9f108b9e329f5ab88eb6c206703c16c115bcf47cfe2e569"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 40080,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/_lzma.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/_lzma.cpython-313-x86_64-linux-musl.so",
+    "sha256": "36fa64bfb08c33bbb03d694b169cf3f9c57cb430b14d7d538e003113b5d07f65"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 28000,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/_opcode.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/_opcode.cpython-313-x86_64-linux-musl.so",
+    "sha256": "895d4a292ff15b69c162e916b2c43b3ec5c3461e62d2cc876b59d702af53fb5d"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 127688,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/_pickle.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/_pickle.cpython-313-x86_64-linux-musl.so",
+    "sha256": "ac6ee47a04413f0f3bd7357b7014ebdcd9f3e939c343bc36048bcfc3e525f894"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 22728,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/_random.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/_random.cpython-313-x86_64-linux-musl.so",
+    "sha256": "663e6c217c559ab77fcbccabf9ebf0ac877a9570851c88abe9248a4511f19dbe"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 58280,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/_struct.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/_struct.cpython-313-x86_64-linux-musl.so",
+    "sha256": "b3eaa7c59f9508b0f1465e36a12ec75a19432c869e719321b4bedda62dca6610"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 31744,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/binascii.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/binascii.cpython-313-x86_64-linux-musl.so",
+    "sha256": "ecb09b9b1848c8b0f292d3a768af36c68d58fa5d71a918556fdfb5af9e5f9db0"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 18744,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/grp.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/grp.cpython-313-x86_64-linux-musl.so",
+    "sha256": "587300d1f794d766dd02fdf9995a0b0e20f8589eb6d8dd780bd18149cdbc6ddd"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 90144,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/math.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/math.cpython-313-x86_64-linux-musl.so",
+    "sha256": "4bf468be61651c99b057c94d20d68cc1d74b3c40481ec195038ac2069f5ef4d1"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 31784,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/mmap.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/mmap.cpython-313-x86_64-linux-musl.so",
+    "sha256": "0c39ae0ce4cfe50baf9a28493d6b4e941e8bfd4bb74b4052f4ecefb8d2457438"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 262416,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/pyexpat.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/pyexpat.cpython-313-x86_64-linux-musl.so",
+    "sha256": "32eab3fa783f25a87968a399bde1b46fffb0f04c295f5ec1b8beca95f4e9ef1e"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 57872,
+    "native": true,
+    "path": "/usr/local/lib/python3.13/lib-dynload/zlib.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/usr/local/lib/python3.13/lib-dynload/zlib.cpython-313-x86_64-linux-musl.so",
+    "sha256": "dc6092b402fc83c88c9afb55e809c0af2988624af0e6f39935dafae922a9077a"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 7488,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/linecache.py",
+    "realPath": "/usr/local/lib/python3.13/linecache.py",
+    "sha256": "09dbf03f17d86d843027cb6465d058859591d18d6ee166149d26c00e7dc30e0c"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 87094,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/locale.py",
+    "realPath": "/usr/local/lib/python3.13/locale.py",
+    "sha256": "cc50796e094fab09acd48b2ecc08826d0086da9c1c99dcbb438c104ca932e198"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 84275,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/logging/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/logging/__init__.py",
+    "sha256": "4106cc3aa4e722116bbf0a3ffae3a8c7bc4981468ca7998ca35ed201a5605519"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 13399,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/lzma.py",
+    "realPath": "/usr/local/lib/python3.13/lzma.py",
+    "sha256": "6a923ba49b33897152a9398d2a39d08670238290c90c050b8f4d838046339db5"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 31616,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/ntpath.py",
+    "realPath": "/usr/local/lib/python3.13/ntpath.py",
+    "sha256": "724d595af8f305ffd58e957a4001bdd7ea1a407576731b496ab03b345762e515"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 11769,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/numbers.py",
+    "realPath": "/usr/local/lib/python3.13/numbers.py",
+    "sha256": "e5e73beba4a7674bd5e9a881a202d403a0c3e2b59af4181699155ea4827a7561"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2825,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/opcode.py",
+    "realPath": "/usr/local/lib/python3.13/opcode.py",
+    "sha256": "aaf8e6e0291b6ff439c27ad1657d5b1d2fc738f961bee3fa4863a51e494dc843"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 10980,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/operator.py",
+    "realPath": "/usr/local/lib/python3.13/operator.py",
+    "sha256": "c048f8a6852832d5fa750d6ae772d7658c52c3511d261cb902f7edfd262e9127"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 41626,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/os.py",
+    "realPath": "/usr/local/lib/python3.13/os.py",
+    "sha256": "18560b0a37dfb90b4712fba97668d44a1328c5566b10deffaee292ba12cc21ff"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 296,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/pathlib/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/pathlib/__init__.py",
+    "sha256": "07921047886282e3d324acf95f7d9f840faa806664ee7007e7333a7df4cdcaf6"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 33565,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/pathlib/_abc.py",
+    "realPath": "/usr/local/lib/python3.13/pathlib/_abc.py",
+    "sha256": "75e6bc728013d11446126d535f92b8907fb6dae7404df3d0268ac7b6865a2090"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 31412,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/pathlib/_local.py",
+    "realPath": "/usr/local/lib/python3.13/pathlib/_local.py",
+    "sha256": "0530b4186ec5845e000bedf5817ff1ac970b9a39a6891ba6789a1776abdea42b"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 66702,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/pickle.py",
+    "realPath": "/usr/local/lib/python3.13/pickle.py",
+    "sha256": "ad6eaab0a45f576b8c578d06ce94009ef28efcef4349a82d5a429778554ae0b0"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 18233,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/posixpath.py",
+    "realPath": "/usr/local/lib/python3.13/posixpath.py",
+    "sha256": "69acb9e294987cd6056a2237048373cf8d6201faf1e43a49c38889b47d2fb28e"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 7184,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/quopri.py",
+    "realPath": "/usr/local/lib/python3.13/quopri.py",
+    "sha256": "a1cd7f3b22033d32151209886cc855d4b71cc4c83530769f920097582339013a"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 37299,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/random.py",
+    "realPath": "/usr/local/lib/python3.13/random.py",
+    "sha256": "fb2625eb54412c880e8f1af449785a74e125556159fc7997814e51dd054cc5da"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 17876,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/re/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/re/__init__.py",
+    "sha256": "dbe158a677c6aaacf717ea2abc23c56233453d38024aef75b7c3d93612cabb93"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5444,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/re/_casefix.py",
+    "realPath": "/usr/local/lib/python3.13/re/_casefix.py",
+    "sha256": "1b12d9136f23db6c3f6f26053fefc15ca964b886838c7b9c1fabf8d2efc1e5c8"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 26290,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/re/_compiler.py",
+    "realPath": "/usr/local/lib/python3.13/re/_compiler.py",
+    "sha256": "83537237a82294d084d40abaa42e86149be33eef338a5ef028a7fd2fad0dafd5"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5939,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/re/_constants.py",
+    "realPath": "/usr/local/lib/python3.13/re/_constants.py",
+    "sha256": "1dbe236d34fa934e3e7172ba9d6b0dcfab338ecf7717f370f1fd4a9d24b2ecdb"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 41237,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/re/_parser.py",
+    "realPath": "/usr/local/lib/python3.13/re/_parser.py",
+    "sha256": "c7a6c80b3b448f50684c320265a7b5efb5d0b1daf0a36fb5dee8dd83628359d7"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 8068,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/reprlib.py",
+    "realPath": "/usr/local/lib/python3.13/reprlib.py",
+    "sha256": "76003eea30d186a99d125decc9def6ae32c7b389d3db00f91aaf02229bf2714f"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 57579,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/shutil.py",
+    "realPath": "/usr/local/lib/python3.13/shutil.py",
+    "sha256": "7619899fbdf67c74d77537968dd8382033aa2f8a9436adba5cdd1e724e50e7e9"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 25556,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/site.py",
+    "realPath": "/usr/local/lib/python3.13/site.py",
+    "sha256": "ea80b1f9fd676ec6d0c3ce8219d1ecfd103992e93e927c5d0a95a18443059f66"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 6308,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/stat.py",
+    "realPath": "/usr/local/lib/python3.13/stat.py",
+    "sha256": "07217986d9b2172b509dab3578d18ac05ba768b418e1f1e8c90e38a8f7c2b3c6"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 12038,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/string.py",
+    "realPath": "/usr/local/lib/python3.13/string.py",
+    "sha256": "c000d9c4340c910b869399f0f0acc1b70e39391ad9344c4e08d8d0f80210a916"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 257,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/struct.py",
+    "realPath": "/usr/local/lib/python3.13/struct.py",
+    "sha256": "9c231f9497caf513a22dee8f790b07f969b0e45854a0bdd6dd84b492e08c2856"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 35663,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/tempfile.py",
+    "realPath": "/usr/local/lib/python3.13/tempfile.py",
+    "sha256": "05f12fd8e347c9ac71777e3a5b2811a8b9da5200999b3bea83f660599ae460da"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 19958,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/textwrap.py",
+    "realPath": "/usr/local/lib/python3.13/textwrap.py",
+    "sha256": "30f3d833950d53e168cc021961574b553f56aed84458712b2eb29c6495843d46"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 55343,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/threading.py",
+    "realPath": "/usr/local/lib/python3.13/threading.py",
+    "sha256": "a979d5ab97993d7fbfd7601e928476c8dc90e1807df7c8c7d9f324e620331caa"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2489,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/token.py",
+    "realPath": "/usr/local/lib/python3.13/token.py",
+    "sha256": "1d2ab814992e6afbd6f1e5323edcddd681f65f7679ad1eb87fe1357a433a5bdf"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 21568,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/tokenize.py",
+    "realPath": "/usr/local/lib/python3.13/tokenize.py",
+    "sha256": "1369f7f9e57c722d1627333b705aabfaf943c24680920942e773fd4e1776be2e"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 308,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/tomllib/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/tomllib/__init__.py",
+    "sha256": "71f67036895f4c5acab942618af0cbd3d814451ba61e967f358d0f341a5b8f51"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 23166,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/tomllib/_parser.py",
+    "realPath": "/usr/local/lib/python3.13/tomllib/_parser.py",
+    "sha256": "82591be9349687b88926a7b1a28b0f892a132e4043cb249bd1bd1594bdd721e3"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2958,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/tomllib/_re.py",
+    "realPath": "/usr/local/lib/python3.13/tomllib/_re.py",
+    "sha256": "0bd8a54280babaa755456e0e4ceabd5f072558f19373698e29d2491e0fb7e4b4"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 254,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/tomllib/_types.py",
+    "realPath": "/usr/local/lib/python3.13/tomllib/_types.py",
+    "sha256": "f864c6d9552a929c7032ace654ee05ef26ca75d21b027b801d77e65907138b74"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 66380,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/traceback.py",
+    "realPath": "/usr/local/lib/python3.13/traceback.py",
+    "sha256": "d81f560ce5f09e217bc81a40cb9881d51720121661d1488834a7b2c72618a1a2"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 11329,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/types.py",
+    "realPath": "/usr/local/lib/python3.13/types.py",
+    "sha256": "3a289bc5366e96d01017038870b5b8861b87305d351b99c688bcc681d908fa7d"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 133960,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/typing.py",
+    "realPath": "/usr/local/lib/python3.13/typing.py",
+    "sha256": "aa40d89b8d665e69c23cea58572c840509c2d2a757db537747462e55a4785b80"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 0,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/urllib/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/urllib/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 45762,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/urllib/parse.py",
+    "realPath": "/usr/local/lib/python3.13/urllib/parse.py",
+    "sha256": "491b233e8d87a2ab73964afff029717177d53ad8def328ed9b00575db983da27"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 27071,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/warnings.py",
+    "realPath": "/usr/local/lib/python3.13/warnings.py",
+    "sha256": "e040f52be0199c69fa8c0d35428ba64e6f9b6412691a689ccbd7c23e07c6ed3f"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 21513,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/weakref.py",
+    "realPath": "/usr/local/lib/python3.13/weakref.py",
+    "sha256": "56f8d313fb74019e53eb9287400702fbce788b7fe30e097b0b6e06296f3f080c"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 557,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/xml/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/xml/__init__.py",
+    "sha256": "34296f728e7fe68cccb97a9f6edbf3bf3a686f44044c744fe85f207a92ed4811"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 14228,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/xml/etree/ElementPath.py",
+    "realPath": "/usr/local/lib/python3.13/xml/etree/ElementPath.py",
+    "sha256": "f9c2102cf56cf9859d34e69877ad4e8a04a0cdabb6390cf2189f04aa8101759f"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 73980,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/xml/etree/ElementTree.py",
+    "realPath": "/usr/local/lib/python3.13/xml/etree/ElementTree.py",
+    "sha256": "2cceddf05e874d064f1293981ec3068ee4f5d1189e6d7a55b69b2ecbb418481f"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1605,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/xml/etree/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/xml/etree/__init__.py",
+    "sha256": "91950edfb196c105d93886f8af7ea3c0a79e06a6b63be3e5a4ea09804e8672a6"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 91672,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/zipfile/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/zipfile/__init__.py",
+    "sha256": "4067e573036149c17b2a80c288c392e1f574a9566c1d94332b2576b0c2b0a0d4"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 11956,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/zipfile/_path/__init__.py",
+    "realPath": "/usr/local/lib/python3.13/zipfile/_path/__init__.py",
+    "sha256": "ba59173a330a85dbde141add5359b6c1061d99842f27bd2ea723c3a5ad3e3c8c"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3314,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/zipfile/_path/glob.py",
+    "realPath": "/usr/local/lib/python3.13/zipfile/_path/glob.py",
+    "sha256": "edefea638f250b9e011526141d83b222a06466a68e357b6d780a8b4173d802f7"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 32890,
+    "native": false,
+    "path": "/usr/local/lib/python3.13/zipimport.py",
+    "realPath": "/usr/local/lib/python3.13/zipimport.py",
+    "sha256": "ec9f157ff6d4ebd26a6fd1715247578068b5af2799d07ecf06f2b531a5605e13"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 683,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/__init__.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/__init__.py",
+    "sha256": "ca3a2ef11c721e9c7acc78d87016b8fc251f7cd60874444608fc7a3e2ac0a3ef"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 0,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/blacklists/__init__.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/blacklists/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 29363,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/blacklists/calls.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/blacklists/calls.py",
+    "sha256": "40254e78109932bc4b328e042d46ee842b76428ad37147bdbf3a850d1d13d665"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 17269,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/blacklists/imports.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/blacklists/imports.py",
+    "sha256": "de508d0f4d83a0313d1051cf7858447a0ccfdd84d96f8764f5109403ef7a4de9"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 420,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/blacklists/utils.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/blacklists/utils.py",
+    "sha256": "3819bc766990b20a79fdd25c9b6f9e022ebdbb9797ba378e60383ace130d7933"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 0,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/cli/__init__.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/cli/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 20876,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/cli/main.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/cli/main.py",
+    "sha256": "5f614122b738a6507feae7ad454afa98de6a676ee5c9e15fb2f1599de735f3be"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 558,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/__init__.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/__init__.py",
+    "sha256": "370c4dab05265082414309ec386e7c9ef8baa30125762c869a49228346bee27c"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2780,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/blacklisting.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/blacklisting.py",
+    "sha256": "01c5765defe0166a911537b3bed3b10d4bf6cfaaf8bf799c5e183adcc1d0f397"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 9840,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/config.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/config.py",
+    "sha256": "e950a458ddcf146206f71e0516b36306f8537dfc5167f2849e2a4d9a58336aff"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1220,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/constants.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/constants.py",
+    "sha256": "c9a07692cef678eceb9df37bc4eaf7cc55b1b1cf1e08c9e9a672018fefc99a7d"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 10667,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/context.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/context.py",
+    "sha256": "dbba8fa2070465c1dd4d5d81c869c1a49b28ecaafc6f039b939ae7ba71aaaceb"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1779,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/docs_utils.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/docs_utils.py",
+    "sha256": "8835b0c785d39c8700c9084ba7a0d2c8ff42d4cda99200362ad6faf3a7327ff2"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4039,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/extension_loader.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/extension_loader.py",
+    "sha256": "eb0f2a13ae00f2f614eb03f7af25597e7ed8c72e52169c3fcc49c1e6db567b25"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 7069,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/issue.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/issue.py",
+    "sha256": "062b6e21db368f681b48c68c7fd88cecdff2cdc1a8d3ea90ab7f0fa7e01eee4a"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 17284,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/manager.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/manager.py",
+    "sha256": "580c4efb89a80ed6e09bf02e351d13a9115dfdc85e61efb1e3a0938d5e562194"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1136,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/meta_ast.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/meta_ast.py",
+    "sha256": "ac051d2f0b26e1e4cf374a17bf3c8839f557b2e295f7730b309b140bcea14d67"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3454,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/metrics.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/metrics.py",
+    "sha256": "c038cf9abba346ccdaa98d332355bbb554d56219c2fa41e8f3009a7f9bd82810"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 10830,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/node_visitor.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/node_visitor.py",
+    "sha256": "1ec4921372a72b12df4bfe7b84afd50e07c2b9de8bbe303fc6b699e7cacc99d8"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2106,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/test_properties.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/test_properties.py",
+    "sha256": "fe57ad4e4ef2f52a794b245aab67252de3518ca0969cec6e720946b5430b1394"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4054,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/test_set.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/test_set.py",
+    "sha256": "8f0799ede2b520686875a6c5e831cefc384130cac7c45534dd1e7fcf8b12ac97"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 6602,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/tester.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/tester.py",
+    "sha256": "d229bb23f1dad2239f32a52713aae1db713dbb75f8804c30ec2a7117a502696e"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 12297,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/core/utils.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/core/utils.py",
+    "sha256": "86483ddab8e9b989714a560988d3445d0dbf3add3bfb191ca158623717666de8"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 0,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/formatters/__init__.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/formatters/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2313,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/formatters/csv.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/formatters/csv.py",
+    "sha256": "2224cb9dc571de19e7ec0ee926927963dbf189b8711c8bd99c685ece16182928"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5363,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/formatters/custom.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/formatters/custom.py",
+    "sha256": "db51a0acb89a4ad927a150fd194fac5a4bb89caee1248e0eefea60c8741a71bc"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 8489,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/formatters/html.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/formatters/html.py",
+    "sha256": "54d1e698a02c65657f4be44e7780c45c977f532d62a4ebdb0f9d01ce286e6ca5"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4330,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/formatters/json.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/formatters/json.py",
+    "sha256": "f1f03ebf996c2d3768079530095ab186981e600643635b4aef0b198d40052ea8"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 6850,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/formatters/screen.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/formatters/screen.py",
+    "sha256": "ef570f384aa80f39ced5a1db56dfb302358b79e4cc5306068f992df3a50676b3"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5978,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/formatters/text.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/formatters/text.py",
+    "sha256": "56187f014013c624292dc9b4c6d67dd46489e507844bfad7315cb5912d47fd4e"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 390,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/formatters/utils.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/formatters/utils.py",
+    "sha256": "31799c5c2d5f05e45b51140aa94b6a84f32d00430ee88ebe308c1c76b23f5050"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2753,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/formatters/xml.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/formatters/xml.py",
+    "sha256": "a5bb1aebab589467f26eaebf37980e85380a9d2427bc916cdfdcfccc50b069ce"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3463,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/formatters/yaml.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/formatters/yaml.py",
+    "sha256": "966243157426c69eef742ee4a2a45631bf48452317c97105847db3a0dbbca077"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 0,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/__init__.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2257,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/app_debug.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/app_debug.py",
+    "sha256": "d19a7e0d388b9eebc5fa39592a10842bef58cd131c51cec94ba9b1595d358457"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2305,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/asserts.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/asserts.py",
+    "sha256": "88e3f95918dda4573c8fada922443f731f8b6035b5692bfcaa97dd53bf00a175"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2660,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/crypto_request_no_cert_validation.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/crypto_request_no_cert_validation.py",
+    "sha256": "03211280167b26dce279e2539d15eed249277fba20d41e4623eeae03790b6e5b"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5203,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/django_sql_injection.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/django_sql_injection.py",
+    "sha256": "898340594fa3d034608f9ac337bb1ba16bf1726d9cce6d22f3ce3d37ab7321dc"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 10302,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/django_xss.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/django_xss.py",
+    "sha256": "1ce50093ac3694c17a44db19b323fb8bfd6a6b8889197836124fcd8b6f23a10e"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1357,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/exec.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/exec.py",
+    "sha256": "e64a2c4a6808f18d9733867fe61c08abb5914e67697c333913bb97613686c60a"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3340,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/general_bad_file_permissions.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/general_bad_file_permissions.py",
+    "sha256": "f13e7d08ff9a96e06d5e441dcb24099631622ef2b8c95232ddf0d2820c39dc48"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1522,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/general_bind_all_interfaces.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/general_bind_all_interfaces.py",
+    "sha256": "327f180647c5e50c21c7541130707ee47367ce14789de3f4948ffa2f242be068"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 8770,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/general_hardcoded_password.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/general_hardcoded_password.py",
+    "sha256": "605938fb5ddaf5db8236de6b67456e8ffe1ad5738e157606edcfc380f20aa548"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2301,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/general_hardcoded_tmp.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/general_hardcoded_tmp.py",
+    "sha256": "3a30d981ba19175f3a44ad77dc6424b11a809277813f5e0bc67067f3c2928e3b"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4330,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/hashlib_insecure_functions.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/hashlib_insecure_functions.py",
+    "sha256": "f9c6092942dacdbceac0e72afae00693912f0cc3531dcf410ae6ebde5e141c96"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5899,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/huggingface_unsafe_download.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/huggingface_unsafe_download.py",
+    "sha256": "a24f93d9ec6f060f409c66ac989112ac9b2dd2e165bc36ab4d52366a9e8553e6"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2049,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/injection_paramiko.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/injection_paramiko.py",
+    "sha256": "6c06ea1fee021d06358214298e5724f8f97c0caab81ba8c9a004026373d2cd8c"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 26851,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/injection_shell.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/injection_shell.py",
+    "sha256": "66c49c2d001bca4d12433c34f8f93b9330b168462d0bc0ffe154734dcedc27c9"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4878,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/injection_sql.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/injection_sql.py",
+    "sha256": "51bdc4d629fdf3436202a1d78ff5ef0fa659b1dfab96d64aa988630e30eab655"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5016,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/injection_wildcard.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/injection_wildcard.py",
+    "sha256": "19e1c9721a03c542ee68b782c4cc98b89af15530b5bf1f24e894ac5e6e410c53"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 10454,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/insecure_ssl_tls.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/insecure_ssl_tls.py",
+    "sha256": "56b47dab23b263ba35513070f85c34e866c4f3b48ee300ff8f5dbb7ab55f0cb4"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5806,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/jinja2_templates.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/jinja2_templates.py",
+    "sha256": "e7ed213dc26a9be4c77199f8e024917aaf7fa32f189bd406fd837ebf3bf78618"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1944,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/logging_config_insecure_listen.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/logging_config_insecure_listen.py",
+    "sha256": "5330ed2d3888c119eaa4f8cf2196ddb586f7d814f91398768610b6fa6f64c465"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2549,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/mako_templates.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/mako_templates.py",
+    "sha256": "1c1871b687e8d6019df1d28fc5a849d442e5bfad0d62b9f4adc5f807e318b693"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3704,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/markupsafe_markup_xss.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/markupsafe_markup_xss.py",
+    "sha256": "4131705def7d30adba32d1049a7ead94d772f688d063404c64dbca319ddc0168"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2672,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/pytorch_load.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/pytorch_load.py",
+    "sha256": "c83cc5727d7b3a79104869fc7d0f19ce840d2ffb605059fdedd54503ecb515e3"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3087,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/request_without_timeout.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/request_without_timeout.py",
+    "sha256": "20969d3c2c1054401767787762c720be00c8cddac7334fe3a3362244ddf49321"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3716,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/snmp_security_check.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/snmp_security_check.py",
+    "sha256": "b537689d174a30ab3946ae28e0e5b39d6e3fae39dad948674ad34b653286e7c2"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2732,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/ssh_no_host_key_verification.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/ssh_no_host_key_verification.py",
+    "sha256": "d45ab1e64e60b4bbe75a4e06cfb6d05f0ab1e133b12335066bea2e60140636c2"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3929,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/tarfile_unsafe_members.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/tarfile_unsafe_members.py",
+    "sha256": "f952acad2d3a21d1f835f6d74e9862e9de0052d92310b240b992077d0c932b0f"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2428,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/trojansource.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/trojansource.py",
+    "sha256": "5beb762d14988680c493dae54a760774f8604a93754c4c4d9ebb8c18c876d936"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3078,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/try_except_continue.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/try_except_continue.py",
+    "sha256": "2be56b412fd89e27c5c33e460b52c05331874db6e1f66f8b1ee0da2708004b9a"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2910,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/try_except_pass.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/try_except_pass.py",
+    "sha256": "0f03e28b389c7285ad804f3a684994f6668a5b55bc26e271a8e967ba67b59e2b"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5544,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/weak_cryptographic_key.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/weak_cryptographic_key.py",
+    "sha256": "4861f760cdcb881adc9ae3b41a39d0b990959b8d9dd82ebc9757462ad9f035bf"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2404,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/bandit/plugins/yaml_load.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/bandit/plugins/yaml_load.py",
+    "sha256": "6ce7c264139c49707700020d25bbaf70790779ba3eab2332038d79e4b827c768"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 6131,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/__init__.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/__init__.py",
+    "sha256": "8fb000f7fcff3c03506e6453c1391665cfc355daad0411f106a1ab32ccf6d422"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1067,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/_emoji_replace.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/_emoji_replace.py",
+    "sha256": "cac4a7f2c992a905b6d9711f087d2527cd2fa2051864aafd74f2267d41b67ba6"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2128,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/_export_format.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/_export_format.py",
+    "sha256": "448d3ca52ae6e6d052ccf32f9db4ea6c3f5621a95a3a837977833545398bab56"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 241,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/_extension.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/_extension.py",
+    "sha256": "1bae8f91b1ff41d4c987a8c3f89db6f0eefa0a6027af684b42fef60a03cfbb31"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 799,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/_fileno.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/_fileno.py",
+    "sha256": "1d66713f90b66a331b1ebcaf01066c79f9557d0a06cec28e1f3286b0b0fcca74"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3213,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/_log_render.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/_log_render.py",
+    "sha256": "c41282c6a88ee05664f1e1b9e9ff1cac576b989c45ac9b1013757717e7c57a47"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1236,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/_loop.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/_loop.py",
+    "sha256": "855ffa08b7683e6d2f6b6d96a70e332aa334458b33dd36715e3d0fa12fbd7834"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1394,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/_null_file.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/_null_file.py",
+    "sha256": "00318aa75cadfa4ef414c295ead9ea0aa79c07ead2273a7e590b03ecb3cbfa48"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 7063,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/_palettes.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/_palettes.py",
+    "sha256": "71d7afd4940a67426f960b95f62a478339d3767be52335050c16f422dd8fce32"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 423,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/_pick.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/_pick.py",
+    "sha256": "7af0edf10378945e428b0ad421794e2429ed8ad0423ac23764b3c42005512c95"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5325,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/_ratio.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/_ratio.py",
+    "sha256": "20eb65efcb1009866c987cb185ee3992b91bebcbbdc55cfbcc5b175490fe6f66"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 19919,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/_spinners.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/_spinners.py",
+    "sha256": "536af5fe0ff5cd28ec8e251d00449cda200c7378b8ae2fd2f0f60fea4439cf52"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2631,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/_unicode_data/__init__.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/_unicode_data/__init__.py",
+    "sha256": "e343e1005a776fcf323e746d4c6ea2f60e718fee70f7c0844f70b8229d4b2402"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 298,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/_unicode_data/_versions.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/_unicode_data/_versions.py",
+    "sha256": "7ed20b4771b976a9a542608960da2fbb25df167789636787d91be9575f6dc981"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3404,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/_wrap.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/_wrap.py",
+    "sha256": "1654aca26e445f42d5900dca5b2df8c879c27cbb6a5fe6487a95ca87eef4ae97"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 10726,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/align.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/align.py",
+    "sha256": "6bc31b3fe8898e8385a27c6a8283f76247ad28c594dd61596b18ea02fd907391"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 6947,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/ansi.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/ansi.py",
+    "sha256": "4d0ee9764b2ad1bdd73dcc3fb521af2ff42d84fc4d2ca39840898f4185a9ea93"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 10650,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/box.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/box.py",
+    "sha256": "492a2583cfe9cc7cd8f50bc9428faaa74b5b3ec9e3f0eff65b88668b597e668d"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 12335,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/cells.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/cells.py",
+    "sha256": "7cf4529eab989423b84c782652890e24e84d95cc7c0b8359d97bfd24cffb19b1"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 18211,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/color.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/color.py",
+    "sha256": "dc74942d50e3eea4245d47455afefc24e8926737f2e72d6791c6219dadbde95d"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1054,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/color_triplet.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/color_triplet.py",
+    "sha256": "de585091d25bbd63e82c33be0276089805a626f579765818342559f7b39168de"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 101361,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/console.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/console.py",
+    "sha256": "4533fc66963623a2a21447b501d6f51f8cfee7e14775178093a5e6eb61dc135a"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1288,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/constrain.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/constrain.py",
+    "sha256": "d5520fb82f0082d296adc9dc42b8c1758a80dc9556cacbba8d9a35aeb87b73b4"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5502,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/containers.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/containers.py",
+    "sha256": "73fe7a4f171e74662a0dea4704c4ee65d5088a38ad010827a31f9075ed19d6aa"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 6475,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/control.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/control.py",
+    "sha256": "1e7b2b6854f305a5100f3289597b1f3eff8f3e6806ca94a04afee800d69c92ab"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 8401,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/default_styles.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/default_styles.py",
+    "sha256": "0ea114886ae3e0dd1e01c803c2319e5127bc04b331670e7b2fd4579d30aba13b"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2388,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/emoji.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/emoji.py",
+    "sha256": "cfb001bb4ffad5624f58e33f7718541cd680d01e9142e657deb7a58ecd62584f"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 642,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/errors.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/errors.py",
+    "sha256": "e693f729ce5de1027f734285b31adfca18e23d57bb275ccea9215b140cdc57e6"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1750,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/file_proxy.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/file_proxy.py",
+    "sha256": "32f941ded4acb95987e2a0965caf522b74bf3a8855448733530fc5b9f9ac76df"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2484,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/filesize.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/filesize.py",
+    "sha256": "fe2cfd948a5182f5bb30d49e0999cb83e1f0cdb3f81844e0e78dd6a83f1216cd"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 9729,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/highlighter.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/highlighter.py",
+    "sha256": "3086a95b08d1f1a85472c0e2720378c4b45b6a76e1e71fd0ce1e647dd0eb28a9"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3228,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/jupyter.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/jupyter.py",
+    "sha256": "1bda4e26647811220561277830a1aa987a82b6cb71d28456a7279382fe78f977"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 15317,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/live.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/live.py",
+    "sha256": "50abea2d2b92ccd1c8073e69c51ad4ed23ec9c6e3cbc9271d9330789a1e59a72"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3803,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/live_render.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/live_render.py",
+    "sha256": "8d03b75ffa76c1e9862366dd08063f7b98fdc57353c03c6eba36e9a1246c1fa7"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 8427,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/markup.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/markup.py",
+    "sha256": "6eda6bdbbd412e18824758cd825467bf606923355c35e7d8c1231e5bdb5e0db7"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 5305,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/measure.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/measure.py",
+    "sha256": "1e6ac8257f2c5914c76e087c33111acbff37564a8d5bfef4b3c68a3f965c608f"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4896,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/padding.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/padding.py",
+    "sha256": "87c5e7222bcbacdb65c48def40f2875e1e210308ce26a671d2c94cd33de0d7f3"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 828,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/pager.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/pager.py",
+    "sha256": "48efc44c114a6e0de7fc080ecd79b8d52bf7e98c57032237fd1f8a398dbfb927"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3288,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/palette.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/palette.py",
+    "sha256": "02be9952b607885b7af91af693e93d17c57b87180960735daa3936bd55ec2e07"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 60393,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/progress.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/progress.py",
+    "sha256": "67a633ea960edba2c55f1db87172af9366c45fa1648cad99e5ed9fcb406defcb"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 8162,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/progress_bar.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/progress_bar.py",
+    "sha256": "9994cfa4953071f71d8100934f3de4c98f9f73bf5d74bc2dc7a1a18717e8d3ae"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1348,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/protocol.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/protocol.py",
+    "sha256": "f4e1f37d95c09e2759a9a660485b17e4ab0983c2471cd51cf2393d76cc5ad629"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 166,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/region.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/region.py",
+    "sha256": "acd4fdc59ad56536085d90b43589f8d42250c1835b47e29e70f3b14e042f07c6"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4436,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/repr.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/repr.py",
+    "sha256": "9857b119356579d7ac662303de3041041a080a85a1f973c5014ab71eeee25f85"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1579,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/screen.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/screen.py",
+    "sha256": "acbfe3db05fee127ae20e236a0e95ce35f103fd100bc3e7d1889d4984004ea34"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 25740,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/segment.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/segment.py",
+    "sha256": "d7b240c386e6b15fcbac9f0f9e123d5c7d8368df9f3843c5fbc9a0c7b8e82c33"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4214,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/spinner.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/spinner.py",
+    "sha256": "a27221a4a9658d11e9a5365ab313bc91782d632087524a5280a825449de8e758"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 27068,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/style.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/style.py",
+    "sha256": "ca9e13b0d28d3d4c41cada0559fcbb9331361a1ffd4d803b7ecd942d77db9b4d"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1234,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/styled.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/styled.py",
+    "sha256": "c258d5b154d76c004c319be4ce43b8dd9124ffe8abcc4b6f52243eb0d9e2910f"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 40033,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/table.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/table.py",
+    "sha256": "eb2bfbc0c2d76603ac1a0cc40e9297a5e71740ec1c2c11cd3a7f8c61c6e8d599"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3370,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/terminal_theme.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/terminal_theme.py",
+    "sha256": "d63e7eb9f25f9ef940a3942c8bf0026625c39b0317cea826141c8e6d3f7ec896"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 47655,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/text.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/text.py",
+    "sha256": "b7627c88caaec11d015148209be715369df45b1c3933c7c817fa748e2a18455d"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3780,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/theme.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/theme.py",
+    "sha256": "6e261959dfd6bb5296f15b53ed4b13403ac353cf51c402b9fd5cf5cb7ced1982"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 102,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/rich/themes.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/rich/themes.py",
+    "sha256": "d318132e8cdf69b79b62d709b43742e50917e4855411abe2a83509261e185459"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 544,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/stevedore/__init__.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/stevedore/__init__.py",
+    "sha256": "970b043f788317093694f263816dc86de42484de9378b33bead0a5f55e415983"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 7847,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/stevedore/_cache.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/stevedore/_cache.py",
+    "sha256": "ee21b7d4be214527fdb8aabb3523416ab95d190b920508600b624bf950d0722d"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 8594,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/stevedore/driver.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/stevedore/driver.py",
+    "sha256": "c986ded32163c152dab465399dad9fbc70ea6879b96922911d7143fcf694a5ee"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4173,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/stevedore/enabled.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/stevedore/enabled.py",
+    "sha256": "894cd4833adefc6c67ae58d65ba253347f9da0146d534e3ce11a97d4dc461e4c"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 864,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/stevedore/exception.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/stevedore/exception.py",
+    "sha256": "0f4a110afec0fed2c6dc02883861a82ae8f5740a84902c0d6bdf6a2dc0b1cc1b"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 16895,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/stevedore/extension.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/stevedore/extension.py",
+    "sha256": "09c1f96fc982f1568f44495bc4bf3b3efebb43fe5cb0e49ba689c297ec84a7cf"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4580,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/stevedore/hook.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/stevedore/hook.py",
+    "sha256": "a5e984168276ddb42ddd11dcafaa2489e077d7a929bc10ecfc70554df1303179"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 8794,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/stevedore/named.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/stevedore/named.py",
+    "sha256": "0140928866921508a590e3a87f882382bb31391883710d7b9fe1a3048d53f5b6"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 12311,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/__init__.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/__init__.py",
+    "sha256": "c3033ab8f4197fd044ed55d20afc3f45773c18afbf66d85e1997386a5c911a86"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1955648,
+    "native": true,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/_yaml.cpython-313-x86_64-linux-musl.so",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/_yaml.cpython-313-x86_64-linux-musl.so",
+    "sha256": "bf0b4ee7459435bd88810dcbb0d5b47af754cfb7e5408c8cb3dc7584a2636f5c"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4883,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/composer.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/composer.py",
+    "sha256": "fcaa37d16afa783594794a5ab94193dcb720f503c19ce3d59539c8311189f453"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 28944,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/constructor.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/constructor.py",
+    "sha256": "aaad544d91634d2c1b8b7d89642184829994ff429a5ea539b0911fa03d95d4c5"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 3851,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/cyaml.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/cyaml.py",
+    "sha256": "e99ac01bd7c062f7557b614aff0d21997a06ed962ca185306a91bc0a20bbd87d"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2837,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/dumper.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/dumper.py",
+    "sha256": "3cb72d66563064ba7b5e679477046ebf89d8399d940670c8532f3e94a7cb17ea"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 43006,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/emitter.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/emitter.py",
+    "sha256": "8e086d694ede170837d5b1b407b45979aff6f40762f422a65eafd08e04290a44"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2533,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/error.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/error.py",
+    "sha256": "021f73fada072546c4f63f8cf18a7181244ce4280b09cc15cc980b2d1176171a"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2445,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/events.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/events.py",
+    "sha256": "e74fd392c810884e2ea7e94aa3f57e9c1cbeb402319083d0c58e6a0e1282787c"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2061,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/loader.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/loader.py",
+    "sha256": "5156becc8aa6905482218abf3e04869b835226db4763645fff3438fdbd5f1cdd"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 1440,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/nodes.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/nodes.py",
+    "sha256": "80f28d8fca4a09d87677882bde021820d9cf39a3b11a12405226211919cf13ce"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 25495,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/parser.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/parser.py",
+    "sha256": "8a55a9e6fbe0a07146cef3990c8b45a068c3e83e369e1959ad9ca30306b4a09a"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 6794,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/reader.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/reader.py",
+    "sha256": "d1d9b38ab3a20c6e17a38d519ee412ecaf6b918df18c78956ac7c330d4ea08dc"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 14190,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/representer.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/representer.py",
+    "sha256": "22e58ff9c016f6c1ca1274b4802a926bcf78935060e1c813c5a0f021c6d143e6"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 9004,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/resolver.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/resolver.py",
+    "sha256": "f4bf9561f9b89961f1503d558385fbae30d12bfed565de9bf76c33abb63620a6"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 51279,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/scanner.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/scanner.py",
+    "sha256": "60433788b652690c17710460da5d91e0c753d3318fd85f5e1e42862a71f25906"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 4165,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/serializer.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/serializer.py",
+    "sha256": "0a1b85826854d35863e31808f0668abfabdf33606e8f06bd8bb7761401e3edc0"
+  },
+  {
+    "apkOwner": null,
+    "bytes": 2573,
+    "native": false,
+    "path": "/work/venv/lib/python3.13/site-packages/yaml/tokens.py",
+    "realPath": "/work/venv/lib/python3.13/site-packages/yaml/tokens.py",
+    "sha256": "953408cd2570f0c83dc2fe39f7e4e388e41eeb05738aa69196a5f6ffcf6ba79e"
+  }
+]

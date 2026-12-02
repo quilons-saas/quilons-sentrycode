@@ -94,6 +94,8 @@ export interface ScannerContext {
   config: SentryCodeConfig;
   now: () => Date;
   execution?: ScanExecutionContext;
+  /** Bind managed Group A capture to the applicability snapshot, when automatically selected. */
+  groupAInputDigest?: string;
   /** Cooperative cancellation propagated by the scan engine into scanner/provider execution. */
   signal?: AbortSignal;
 }
@@ -283,6 +285,11 @@ export interface SentryCodeConfig {
     exclude: string[];
     maxFileBytes: number;
   };
+  kingfisher: {
+    enabled: boolean;
+    imageRef: string;
+    toolVersion: string;
+  };
   secrets: {
     enabled: boolean;
     highEntropy: boolean;
@@ -433,6 +440,8 @@ export interface SentryCodeConfig {
       project: string;
       timeoutMs: number;
       profiles: Record<string, string>;
+      /** Discover mandatory Group A profiles from the full selected snapshot. */
+      autoSelectGroupA?: boolean;
     };
   };
   compliance: {

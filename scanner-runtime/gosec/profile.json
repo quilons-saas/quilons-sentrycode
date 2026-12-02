@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "gosec",
+  "version": "s02-controlled-gosec-2.30.0-pruned",
+  "rulesIdentity": "gosec-2.30.0-builtin-no-suppression:7e08fec8c135dd9833d0063c0bacd352b10ba3da03ee10f5b4343bdbf5d3941e:553a0b532e78a4ee186f0b3a52f4bfd9dd9280729d9ead227afc2f49af4e173c",
+  "steps": [
+    {
+      "id": "gosec",
+      "imageRef": "quilons-controlled-gosec@sha256:824889f1ec6df4f51af17d6f26ebf55ffe5e1e98a994c81513ea19c1394e7110",
+      "args": [],
+      "acceptedExitCodes": [
+        0,
+        23
+      ],
+      "timeoutMs": 900000,
+      "outputs": [
+        "gosec-report.json"
+      ]
+    }
+  ],
+  "assets": []
+}

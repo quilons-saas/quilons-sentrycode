@@ -9,6 +9,8 @@ import { resolvePolicy } from '../policy/resolve.js';
 import { evaluateOpa } from '../policy/opa.js';
 import { stableId } from '../utils/hash.js';
 import { consumerRequiredScanners, describeConsumerAdapters } from '../consumers/registry.js';
+import { planGroupA } from '../execution/group-a-applicability.js';
+import { captureGitleaksInput } from '../execution/gitleaks-input.js';
 
 const RANK = { PASS: 0, WARN: 1, FAIL: 2 } as const;
 
@@ -51,7 +53,12 @@ export async function runScan(args: {
 }): Promise<ScanReport> {
   const now = args.now ?? (() => new Date());
   const startedAt = now().toISOString();
+  const groupA = await planGroupA({repository: args.repository, config: args.config, now});
+  if (groupA) args = {...args, config: groupA.config};
+  const autoRequired = new Set<string>(groupA?.required ?? []);
+  const coverageFailure = (scanner: string, message: string): ScannerResult => ({scanner, findings: [], evidence: [], durationMs: 0, status: 'failed', error: message, failure: {category: 'coverage', message}});
   const runOne = async (scanner: ScannerPlugin): Promise<ScannerResult> => {
+    if (autoRequired.has(scanner.id) && groupA?.error) return coverageFailure(scanner.id, groupA.error);
     const started = performance.now();
     const controller = new AbortController();
     try {
@@ -60,6 +67,7 @@ export async function runScan(args: {
         repository: args.repository,
         config: args.config,
         now,
+        ...(autoRequired.has(scanner.id) && groupA?.inputDigest ? {groupAInputDigest: groupA.inputDigest} : {}),
         ...(args.execution ? { execution: args.execution } : {}),
         signal: controller.signal
       });
@@ -104,7 +112,18 @@ export async function runScan(args: {
     }
   };
   // Run independent scanners concurrently, while preserving the configured scanner order in results.
-  const scannerResults: ScannerResult[] = await Promise.all(args.scanners.map((scanner) => runOne(scanner)));
+  let scannerResults: ScannerResult[] = await Promise.all(args.scanners.map((scanner) => runOne(scanner)));
+  // Recheck the selection subject after execution: newly added applicable inputs must not disappear from the plan.
+  let applicabilityStable = groupA && !groupA.error ? true : false;
+  if (groupA?.inputDigest) {
+    try {
+      await captureGitleaksInput({repository: args.repository, config: args.config, now, groupAInputDigest: groupA.inputDigest}, false);
+    } catch {
+      applicabilityStable = false;
+      const message = 'Group A applicability snapshot changed or became unavailable; coverage incomplete';
+      scannerResults = scannerResults.map(result => autoRequired.has(result.scanner) ? {...result, status:'failed', error:message, failure:{category:'coverage',message}} : result);
+    }
+  }
 
   const policyContext: PolicyContext = {
     repository: args.repository.repository,
@@ -128,8 +147,8 @@ export async function runScan(args: {
   const managedProfileScanners = args.config.execution.runner.enabled
     ? Object.keys(args.config.execution.runner.profiles).filter((scannerId) => Boolean(args.config.execution.runner.profiles[scannerId]))
     : [];
-  const requiredScannersFloor = [...new Set([...consumerScanners, ...managedProfileScanners])].sort();
-  const effectivePolicy = resolvePolicy(args.config, documents, { requiredScannersFloor });
+  const requiredScannersFloor = [...new Set([...consumerScanners, ...managedProfileScanners, ...(args.config.kingfisher.enabled ? ['kingfisher'] : [])])].sort();
+  const effectivePolicy = resolvePolicy(args.config, documents, { requiredScannersFloor, failClosedScanners: groupA?.required ?? [] });
   const waivers = await loadWaivers(args.repository.root, args.config.waivers.file);
   const policy = evaluatePolicy(args.config, scannerResults, waivers, now(), effectivePolicy, policyContext);
 
@@ -190,7 +209,8 @@ export async function runScan(args: {
       requiredScannerFloor: requiredScannersFloor.join(','),
       scannerFailureCount: scannerFailureEvidence.length,
       scannerFailureCategories: [...new Set(scannerFailureEvidence.map((item) => String(item.metadata.category)))].sort().join(','),
-      consumerPlan: JSON.stringify(consumerPlan)
+      consumerPlan: JSON.stringify(consumerPlan),
+      ...(groupA ? {groupAApplicabilityVersion: 1, groupAApplicability: JSON.stringify(groupA.decisions), groupAApplicabilityInputDigest: groupA.inputDigest ?? null, groupAApplicabilityStable: applicabilityStable, groupAGoModuleCount: groupA.goModuleCount, groupAGoFilesWithoutModule: groupA.goFilesWithoutModule, groupAApplicabilityError: groupA.error ?? null} : {})
     }
   };
 
