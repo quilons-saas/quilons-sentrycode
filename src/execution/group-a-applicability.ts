@@ -5,6 +5,8 @@ import { BANDIT_WORKER } from './bandit-worker.js';
 import { GOSEC_WORKER } from './gosec-worker.js';
 import { ESLINT_WORKER } from './eslint-worker.js';
 import { TRIVY_WORKER } from './trivy-worker.js';
+import { CLANG_WORKER } from './clang-worker.js';
+import { clangInputKind, trivyInputWithoutClangDatabases } from './clang-input.js';
 import { trivyInputKind } from '../scanners/managed/trivy.js';
 
 // The actual controlled profile IDs are the sole defaults, never repository-provided commands.
@@ -24,6 +26,8 @@ export interface GroupAPlan {
   inputDigest?: string;
   error?: string;
   decisions: Array<{scanner: GroupAId; profileId: string; selected: boolean; reason: string; applicableFiles: number | null}>;
+  trivyNonApplicableCompilationDatabases: ReturnType<typeof trivyInputWithoutClangDatabases>['excluded'];
+  clang: {scanner:'clang';profileId:string;selected:boolean;reason:string;applicableFiles:number|null};
   goModuleCount: number | null;
   goFilesWithoutModule: number | null;
 }
@@ -38,11 +42,14 @@ export async function planGroupA(context: ScannerContext): Promise<GroupAPlan | 
   const decisions: GroupAPlan['decisions'] = [];
   let inputDigest: string | undefined, error: string | undefined;
   let goModuleCount: number | null = null, goFilesWithoutModule: number | null = null;
+  let clangCount: number | null = null;
+  let trivyNonApplicableCompilationDatabases: GroupAPlan['trivyNonApplicableCompilationDatabases']=[];
   let counts: Record<GroupAId, number> | undefined;
   try {
     const {input} = await captureGitleaksInput(context, false);
     inputDigest = input.digest;
     const paths = input.files.map(f => f.path);
+    clangCount=paths.filter(p=>clangInputKind(p)!==undefined).length;
     const goFiles = paths.filter(p => p.endsWith('.go'));
     const modules = new Set(paths.filter(p => p === 'go.mod' || p.endsWith('/go.mod')).map(p => p.slice(0, -'go.mod'.length)));
     goModuleCount = modules.size;
@@ -54,13 +61,15 @@ export async function planGroupA(context: ScannerContext): Promise<GroupAPlan | 
       }
       return !modules.has('');
     }).length;
+    const trivyScope=trivyInputWithoutClangDatabases(input,clangCount>0||Boolean(settings.profiles.clang));
+    trivyNonApplicableCompilationDatabases=trivyScope.excluded;
     counts = {
       gitleaks: paths.length,
       'gitleaks-history': paths.length, // Snapshot portion only; history is enumerated by the existing bounded history adapter.
       bandit: paths.filter(p => p.endsWith('.py')).length,
       gosec: goFiles.length,
       eslint: paths.filter(p => /\.(?:js|mjs|cjs|jsx|ts|tsx|mts|cts)$/.test(p)).length,
-      trivy: paths.filter(p => trivyInputKind(p) !== undefined).length
+      trivy: trivyScope.input.files.filter(f=>trivyInputKind(f.path)!==undefined).length
     };
   } catch {
     // Never interpret an unavailable or incomplete inventory as no applicable files.
@@ -78,5 +87,9 @@ export async function planGroupA(context: ScannerContext): Promise<GroupAPlan | 
       applicableFiles: counts?.[scanner] ?? null,
       reason: historyDisabled ? 'history explicitly disabled' : !counts ? 'inventory unavailable' : explicit ? 'explicit profile' : scanner === 'gitleaks' ? 'mandatory snapshot' : scanner === 'gitleaks-history' ? 'configured bounded history' : selected ? 'applicable selected input' : 'no applicable selected input'});
   }
-  return {config, required, decisions, goModuleCount, goFilesWithoutModule, ...(inputDigest !== undefined ? {inputDigest} : {}), ...(error ? {error} : {})};
+  const explicitClang=Boolean(settings.profiles.clang);
+  const selectedClang=explicitClang||clangCount===null||clangCount>0;
+  if(selectedClang)profiles.clang=explicitClang?settings.profiles.clang!:CLANG_WORKER.profileId;
+  const clang:GroupAPlan['clang']={scanner:'clang',profileId:selectedClang?profiles.clang!:CLANG_WORKER.profileId,selected:selectedClang,applicableFiles:clangCount,reason:clangCount===null?'inventory unavailable':explicitClang?'explicit profile':selectedClang?'applicable selected input':'no applicable selected input'};
+  return {config, required, decisions,clang,trivyNonApplicableCompilationDatabases, goModuleCount, goFilesWithoutModule, ...(inputDigest !== undefined ? {inputDigest} : {}), ...(error ? {error} : {})};
 }

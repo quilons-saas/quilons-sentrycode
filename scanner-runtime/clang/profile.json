@@ -1,0 +1,22 @@
+{
+  "assets": [],
+  "id": "clang",
+  "rulesIdentity": "clang-23.1.6:core,unix,security,cplusplus:6d93a53ad8e1f52e1f6a241126c71c580df8035de6424a4a9644231127f06ab0:64b39be0ab6cf9c5420dca08659ca0884c1226b6e538ea5431473e87c1a93494",
+  "schemaVersion": 1,
+  "steps": [
+    {
+      "acceptedExitCodes": [
+        0,
+        23
+      ],
+      "args": [],
+      "id": "clang",
+      "imageRef": "quilons-controlled-clang@sha256:36590809dedaa682c639981c09e58cf4f7427a9702921b7f782385bc38240d2f",
+      "outputs": [
+        "clang-report.json"
+      ],
+      "timeoutMs": 900000
+    }
+  ],
+  "version": "s03-controlled-clang-23.1.6-r1"
+}

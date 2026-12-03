@@ -55,7 +55,7 @@ export async function runScan(args: {
   const startedAt = now().toISOString();
   const groupA = await planGroupA({repository: args.repository, config: args.config, now});
   if (groupA) args = {...args, config: groupA.config};
-  const autoRequired = new Set<string>(groupA?.required ?? []);
+  const autoRequired = new Set<string>([...(groupA?.required ?? []), ...(groupA?.clang.selected ? ['clang'] : [])]);
   const coverageFailure = (scanner: string, message: string): ScannerResult => ({scanner, findings: [], evidence: [], durationMs: 0, status: 'failed', error: message, failure: {category: 'coverage', message}});
   const runOne = async (scanner: ScannerPlugin): Promise<ScannerResult> => {
     if (autoRequired.has(scanner.id) && groupA?.error) return coverageFailure(scanner.id, groupA.error);
@@ -148,7 +148,7 @@ export async function runScan(args: {
     ? Object.keys(args.config.execution.runner.profiles).filter((scannerId) => Boolean(args.config.execution.runner.profiles[scannerId]))
     : [];
   const requiredScannersFloor = [...new Set([...consumerScanners, ...managedProfileScanners, ...(args.config.kingfisher.enabled ? ['kingfisher'] : [])])].sort();
-  const effectivePolicy = resolvePolicy(args.config, documents, { requiredScannersFloor, failClosedScanners: groupA?.required ?? [] });
+  const effectivePolicy = resolvePolicy(args.config, documents, { requiredScannersFloor, failClosedScanners: [...new Set([...autoRequired, ...(args.config.execution.runner.enabled&&args.config.execution.runner.profiles.clang?['clang']:[])])] });
   const waivers = await loadWaivers(args.repository.root, args.config.waivers.file);
   const policy = evaluatePolicy(args.config, scannerResults, waivers, now(), effectivePolicy, policyContext);
 
@@ -210,7 +210,7 @@ export async function runScan(args: {
       scannerFailureCount: scannerFailureEvidence.length,
       scannerFailureCategories: [...new Set(scannerFailureEvidence.map((item) => String(item.metadata.category)))].sort().join(','),
       consumerPlan: JSON.stringify(consumerPlan),
-      ...(groupA ? {groupAApplicabilityVersion: 1, groupAApplicability: JSON.stringify(groupA.decisions), groupAApplicabilityInputDigest: groupA.inputDigest ?? null, groupAApplicabilityStable: applicabilityStable, groupAGoModuleCount: groupA.goModuleCount, groupAGoFilesWithoutModule: groupA.goFilesWithoutModule, groupAApplicabilityError: groupA.error ?? null} : {})
+      ...(groupA ? {groupAApplicabilityVersion: 1, groupBClangApplicability: JSON.stringify(groupA.clang), trivyNonApplicableCompilationDatabases: JSON.stringify(groupA.trivyNonApplicableCompilationDatabases), groupAApplicability: JSON.stringify(groupA.decisions), groupAApplicabilityInputDigest: groupA.inputDigest ?? null, groupAApplicabilityStable: applicabilityStable, groupAGoModuleCount: groupA.goModuleCount, groupAGoFilesWithoutModule: groupA.goFilesWithoutModule, groupAApplicabilityError: groupA.error ?? null} : {})
     }
   };
 

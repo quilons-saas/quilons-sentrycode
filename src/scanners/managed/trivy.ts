@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { trivyInputWithoutClangDatabases } from '../../execution/clang-input.js';
 import { SCHEMA_VERSION, type Finding, type ScannerContext, type ScannerPlugin, type ScannerResult, type Severity } from '../../core/types.js';
 import { captureGitleaksInput } from '../../execution/gitleaks-input.js';
 import { RunnerClient } from '../../execution/runner-client.js';
@@ -79,7 +80,8 @@ export class TrivyScanner implements ScannerPlugin {
     if(!settings.enabled||!profileId)return {scanner:this.id,findings:[],evidence:[],durationMs:Math.round(performance.now()-start),status:'skipped',error:'controlled trivy profile not enabled'};
     if(profileId!==TRIVY_WORKER.profileId||!settings.tenant||!settings.project)throw new Error('trivy requires exact qualified profile and explicit tenant/project scope');
     const runner=this.injectedRunner??(()=>{const token=process.env[settings.tokenEnv];if(!token)throw new Error('trivy runner credential unavailable');return new RunnerClient({endpoint:settings.endpoint,token,tenant:settings.tenant,project:settings.project,timeoutMs:settings.timeoutMs});})();
-    const {input}=await captureGitleaksInput(context,false),runId=`trivy-${randomUUID()}`;
+    const {input:snapshot}=await captureGitleaksInput(context,false),runId=`trivy-${randomUUID()}`;
+    const {input,excluded}=trivyInputWithoutClangDatabases(snapshot,Boolean(settings.profiles.clang));
     let response:RunnerJobResponseV1;try{response=await runner.runCapturedProfile({runId,profileId,input,...(context.signal?{signal:context.signal}:{})});}catch{throw new Error('trivy governed runner execution failed');}
     if(response.schemaVersion!==1||response.runId!==runId||response.profileId!==profileId||response.scope?.tenant!==settings.tenant||response.scope?.project!==settings.project||response.inputDigest!==input.digest||response.profileVersion!==TRIVY_WORKER.profileVersion||response.profileDigest!==TRIVY_WORKER.profileDigest||response.rulesIdentity!==TRIVY_WORKER.rulesIdentity||response.outcome!=='completed'||response.cleanupConfirmed!==true||response.steps.length!==1||response.artifacts.length!==1)throw new Error('trivy runner scope, profile, input or cleanup mismatch');
     const step=response.steps[0]!,artifact=response.artifacts[0]!;
@@ -88,7 +90,7 @@ export class TrivyScanner implements ScannerPlugin {
     if(bytes.length<2||bytes.length>MAX_REPORT||bytes.length!==artifact.bytes||sha256(bytes)!==artifact.sha256)throw new Error('trivy artifact integrity mismatch');
     let raw:unknown;try{raw=JSON.parse(utf8.decode(bytes));}catch{throw new Error('trivy malformed sanitized JSON');}
     const parsed=reconcileTrivyReport(raw,input,step.exitCode);
-    context.signal?.throwIfAborted();if((await captureGitleaksInput(context,false)).input.digest!==input.digest)throw new Error('trivy input changed during execution');
+    context.signal?.throwIfAborted();if((await captureGitleaksInput(context,false)).input.digest!==snapshot.digest)throw new Error('trivy input changed during execution');
     const at=context.now().toISOString();
     const occurrences=new Map<string,number>();
     const findings=parsed.findings.map(f=>{
@@ -100,6 +102,6 @@ export class TrivyScanner implements ScannerPlugin {
     });
     const success=parsed.complete&&!parsed.unknownSeverity;
     const failure=parsed.unknownSeverity?'trivy coverage incomplete or finding severity unresolved':'trivy selected configuration input coverage incomplete or empty';
-    return {scanner:this.id,findings,durationMs:Math.round(performance.now()-start),status:success?'success':'failed',...(!success?{error:failure,failure:{category:'coverage' as const,message:failure}}:{}),evidence:[{schemaVersion:SCHEMA_VERSION,id:stableId('evidence',`${this.id}|${runId}|${artifact.sha256}`),type:'sast.scan',scanner:this.id,repository:context.repository.repository,commitSha:context.repository.commitSha,branch:context.repository.branch,generatedAt:at,findingIds:findings.map(f=>f.id),metadata:{tool:'trivy',toolVersion:TRIVY_WORKER.toolVersion,binarySha256:TRIVY_WORKER.binarySha256,bridgeSha256:TRIVY_WORKER.bridgeSha256,ruleSeveritySha256:TRIVY_WORKER.ruleSeveritySha256,noticeBundleSha256:TRIVY_WORKER.noticeBundleSha256,profileId,profileVersion:TRIVY_WORKER.profileVersion,profileDigest:TRIVY_WORKER.profileDigest,rulesIdentity:TRIVY_WORKER.rulesIdentity,imageRef:TRIVY_WORKER.imageRef,imageDigest:TRIVY_WORKER.imageDigest,imageConfigDigest:TRIVY_WORKER.imageConfigDigest,inputDigest:input.digest,resultDigest:artifact.sha256,runId,nativeExitCode:step.exitCode,cleanupConfirmed:true,coverageScope:'selected-configuration-full-snapshot-static-offline',coverageComplete:parsed.complete,assessmentComplete:success,analyzedFiles:parsed.analyzed,failedFiles:parsed.failed,unsupportedFiles:parsed.unsupported,unaccountedFiles:parsed.unaccounted,unknownSeverityFindings:parsed.unknownSeverity,inputAccounting:JSON.stringify(parsed.files)}}]};
+    return {scanner:this.id,findings,durationMs:Math.round(performance.now()-start),status:success?'success':'failed',...(!success?{error:failure,failure:{category:'coverage' as const,message:failure}}:{}),evidence:[{schemaVersion:SCHEMA_VERSION,id:stableId('evidence',`${this.id}|${runId}|${artifact.sha256}`),type:'sast.scan',scanner:this.id,repository:context.repository.repository,commitSha:context.repository.commitSha,branch:context.repository.branch,generatedAt:at,findingIds:findings.map(f=>f.id),metadata:{tool:'trivy',toolVersion:TRIVY_WORKER.toolVersion,binarySha256:TRIVY_WORKER.binarySha256,bridgeSha256:TRIVY_WORKER.bridgeSha256,ruleSeveritySha256:TRIVY_WORKER.ruleSeveritySha256,noticeBundleSha256:TRIVY_WORKER.noticeBundleSha256,profileId,profileVersion:TRIVY_WORKER.profileVersion,profileDigest:TRIVY_WORKER.profileDigest,rulesIdentity:TRIVY_WORKER.rulesIdentity,imageRef:TRIVY_WORKER.imageRef,imageDigest:TRIVY_WORKER.imageDigest,imageConfigDigest:TRIVY_WORKER.imageConfigDigest,inputDigest:input.digest,...(excluded.length?{snapshotDigest:snapshot.digest,nonApplicableCompilationDatabases:JSON.stringify(excluded)}:{}),resultDigest:artifact.sha256,runId,nativeExitCode:step.exitCode,cleanupConfirmed:true,coverageScope:'selected-configuration-full-snapshot-static-offline',coverageComplete:parsed.complete,assessmentComplete:success,analyzedFiles:parsed.analyzed,failedFiles:parsed.failed,unsupportedFiles:parsed.unsupported,unaccountedFiles:parsed.unaccounted,unknownSeverityFindings:parsed.unknownSeverity,inputAccounting:JSON.stringify(parsed.files)}}]};
   }
 }
