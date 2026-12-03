@@ -5,6 +5,7 @@ import { BANDIT_WORKER } from './bandit-worker.js';
 import { GOSEC_WORKER } from './gosec-worker.js';
 import { ESLINT_WORKER } from './eslint-worker.js';
 import { TRIVY_WORKER } from './trivy-worker.js';
+import { SONDA_WORKER, sondaInputKind } from '../scanners/managed/sonda.js';
 import { CLANG_WORKER } from './clang-worker.js';
 import { clangInputKind, trivyInputWithoutClangDatabases } from './clang-input.js';
 import { trivyInputKind } from '../scanners/managed/trivy.js';
@@ -28,6 +29,7 @@ export interface GroupAPlan {
   decisions: Array<{scanner: GroupAId; profileId: string; selected: boolean; reason: string; applicableFiles: number | null}>;
   trivyNonApplicableCompilationDatabases: ReturnType<typeof trivyInputWithoutClangDatabases>['excluded'];
   clang: {scanner:'clang';profileId:string;selected:boolean;reason:string;applicableFiles:number|null};
+  sonda: {scanner:'sonda';profileId:string;selected:boolean;reason:string;applicableFiles:number|null};
   goModuleCount: number | null;
   goFilesWithoutModule: number | null;
 }
@@ -43,12 +45,14 @@ export async function planGroupA(context: ScannerContext): Promise<GroupAPlan | 
   let inputDigest: string | undefined, error: string | undefined;
   let goModuleCount: number | null = null, goFilesWithoutModule: number | null = null;
   let clangCount: number | null = null;
+  let sondaCount: number | null = null;
   let trivyNonApplicableCompilationDatabases: GroupAPlan['trivyNonApplicableCompilationDatabases']=[];
   let counts: Record<GroupAId, number> | undefined;
   try {
     const {input} = await captureGitleaksInput(context, false);
     inputDigest = input.digest;
     const paths = input.files.map(f => f.path);
+    sondaCount=paths.filter(p=>sondaInputKind(p)!==undefined).length;
     clangCount=paths.filter(p=>clangInputKind(p)!==undefined).length;
     const goFiles = paths.filter(p => p.endsWith('.go'));
     const modules = new Set(paths.filter(p => p === 'go.mod' || p.endsWith('/go.mod')).map(p => p.slice(0, -'go.mod'.length)));
@@ -91,5 +95,9 @@ export async function planGroupA(context: ScannerContext): Promise<GroupAPlan | 
   const selectedClang=explicitClang||clangCount===null||clangCount>0;
   if(selectedClang)profiles.clang=explicitClang?settings.profiles.clang!:CLANG_WORKER.profileId;
   const clang:GroupAPlan['clang']={scanner:'clang',profileId:selectedClang?profiles.clang!:CLANG_WORKER.profileId,selected:selectedClang,applicableFiles:clangCount,reason:clangCount===null?'inventory unavailable':explicitClang?'explicit profile':selectedClang?'applicable selected input':'no applicable selected input'};
-  return {config, required, decisions,clang,trivyNonApplicableCompilationDatabases, goModuleCount, goFilesWithoutModule, ...(inputDigest !== undefined ? {inputDigest} : {}), ...(error ? {error} : {})};
+  const explicitSonda=Boolean(settings.profiles.sonda);
+  const selectedSonda=explicitSonda||sondaCount===null||sondaCount>0;
+  if(selectedSonda)profiles.sonda=explicitSonda?settings.profiles.sonda!:SONDA_WORKER.profileId;
+  const sonda:GroupAPlan['sonda']={scanner:'sonda',profileId:selectedSonda?profiles.sonda!:SONDA_WORKER.profileId,selected:selectedSonda,applicableFiles:sondaCount,reason:sondaCount===null?'inventory unavailable':explicitSonda?'explicit profile':selectedSonda?'applicable selected input':'no applicable selected input'};
+  return {config, required, decisions,clang,sonda,trivyNonApplicableCompilationDatabases, goModuleCount, goFilesWithoutModule, ...(inputDigest !== undefined ? {inputDigest} : {}), ...(error ? {error} : {})};
 }

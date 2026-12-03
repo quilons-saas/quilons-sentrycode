@@ -1,0 +1,648 @@
+--- a/crates/sonda-core/src/rules/catalog/cs_security.rs
++++ b/crates/sonda-core/src/rules/catalog/cs_security.rs
+@@ -257,12 +257,9 @@
+         severity: Major,
+         effort_minutes: 20,
+         sonar: &[related("S2077")],
+-        check: Check::Query {
+-            langs: CSHARP,
+-            query: "[(object_creation_expression arguments: (argument_list)) \
+-                     (invocation_expression function: (member_access_expression)) \
+-                     (assignment_expression left: (member_access_expression))] @match",
+-            filter: Some(Keep(sql_built_dynamically)),
++        check: Check::Semantic {
++            langs: CSHARP,
++            find: dynamic_sql_find,
+         },
+         example: Some(Example {
+             lang: Lang::CSharp,
+@@ -1227,6 +1224,18 @@
+ 
+ taint_rule_fn!(sql_injection, Sql);
+ 
++fn dynamic_sql_find<'t>(m: &crate::semantic::Model<'t>, src: &[u8]) -> Vec<Node<'t>> {
++    super::java_security::sql_candidates(m, |n| {
++        let query = match n.kind() {
++            "object_creation_expression" => first_argument(n),
++            "invocation_expression" if n.child_by_field_name("function").is_some_and(|f| f.kind()=="member_access_expression") => first_argument(n),
++            "assignment_expression" if n.child_by_field_name("left").is_some_and(|l| l.kind()=="member_access_expression") => n.child_by_field_name("right"),
++            _ => None,
++        };
++        query.is_some_and(|q| sql_built_dynamically(n,src) && !super::java_security::proven_literal_sql(m,q,src,0))
++    })
++}
++
+ fn sql_built_dynamically(node: Node, src: &[u8]) -> bool {
+     match node.kind() {
+         "object_creation_expression" => {
+@@ -1637,6 +1646,12 @@
+     }
+ 
+     #[test]
++    fn quilons_dynamic_sql_literal_local_proof() {
++        let src = method("string known; known=\"fixed\";\nnew SqlCommand(\"SELECT \" + known);\nstring maybe=\"fixed\"; if (flag) { maybe=external; }\nnew SqlCommand(\"SELECT \" + maybe);\nnew SqlCommand(\"SELECT \" + external);");
++        assert_eq!(flagged("cs/sql-built-dynamically", &src), [7,8]);
++    }
++
++    #[test]
+     fn cookies_and_xml() {
+         let src = method(
+             "var o = new CookieOptions { Secure = false, HttpOnly = false };\nc.Secure = true;\nc.HttpOnly = false;\ns.DtdProcessing = DtdProcessing.Parse;\ns.DtdProcessing = DtdProcessing.Prohibit;\nd.XmlResolver = new XmlUrlResolver();\nd.XmlResolver = null;\nr.ProhibitDtd = false;",
+--- a/crates/sonda-core/src/rules/catalog/java_security.rs
++++ b/crates/sonda-core/src/rules/catalog/java_security.rs
+@@ -24,10 +24,9 @@
+         severity: Blocker,
+         effort_minutes: 15,
+         sonar: &[related("S2077")],
+-        check: Check::Query {
+-            langs: JAVA,
+-            query: r#"(method_invocation name: (identifier) @n (#any-of? @n "executeQuery" "executeUpdate" "execute" "addBatch" "prepareStatement" "prepareCall" "createQuery" "createNativeQuery" "createSQLQuery" "queryForList" "queryForObject" "queryForMap" "queryForRowSet")) @match"#,
+-            filter: Some(Keep(sql_built_dynamically)),
++        check: Check::Semantic {
++            langs: JAVA,
++            find: dynamic_sql_find,
+         },
+         example: Some(Example {
+             lang: Lang::Java,
+@@ -926,6 +925,139 @@
+         .replace('_', "")
+         .parse()
+         .ok()
++}
++
++// Preserve the original syntactic warnings, except where the existing
++// binding model proves the expression is composed of trusted literals.
++// This is deliberately not a replacement for the taint rule. Unknowns,
++// parameters, fields, aliases, compound writes and uncertain control remain
++// candidates for defensive coding warnings.
++fn dynamic_sql_find<'t>(m: &crate::semantic::Model<'t>, src: &[u8]) -> Vec<Node<'t>> {
++    sql_candidates(m, |n| {
++        n.kind() == "method_invocation" && matches!(method_name(n, src),
++            b"executeQuery" | b"executeUpdate" | b"execute" | b"addBatch" | b"prepareStatement" | b"prepareCall" | b"createQuery" | b"createNativeQuery" | b"createSQLQuery" | b"queryForList" | b"queryForObject" | b"queryForMap" | b"queryForRowSet")
++        && sql_built_dynamically(n, src)
++        && !call_arguments(n).first().is_some_and(|q| proven_literal_sql(m, *q, src, 0))
++    })
++}
++
++pub(super) fn sql_candidates<'t>(m: &crate::semantic::Model<'t>, mut matches: impl FnMut(Node<'t>) -> bool) -> Vec<Node<'t>> {
++    let Some(root) = m.root else { return Vec::new(); };
++    let mut stack = vec![root];
++    let mut found = Vec::new();
++    while let Some(n) = stack.pop() {
++        if matches(n) { found.push(n); }
++        let mut cursor = n.walk();
++        stack.extend(n.named_children(&mut cursor));
++    }
++    found.sort_by_key(|n| n.start_byte());
++    found
++}
++
++fn sql_owner<'t>(mut n: Node<'t>) -> Option<Node<'t>> {
++    loop {
++        if matches!(n.kind(), "method_declaration" | "constructor_declaration" | "local_function_statement" | "lambda_expression" | "anonymous_method_expression") { return Some(n); }
++        n = n.parent()?;
++    }
++}
++
++fn sql_dominates(statement: Node, use_node: Node) -> bool {
++    let Some(block) = statement.parent().filter(|n| n.kind() == "block") else { return false; };
++    statement.end_byte() <= use_node.start_byte() && block.start_byte() <= use_node.start_byte()
++        && use_node.end_byte() <= block.end_byte() && sql_owner(statement).is_some()
++        && sql_owner(statement) == sql_owner(use_node)
++}
++
++// Only a non-escaping local Java String[] initialized from a proven literal
++// String.split(...) is eligible. Reject any array reference other than a read
++// of an element or length, and reject element writes even through parentheses.
++fn proven_split_element<'t>(m: &crate::semantic::Model<'t>, n: Node<'t>, src: &[u8], depth: u8) -> bool {
++    use crate::semantic::DeclKind;
++    let Some(array) = n.child_by_field_name("array").filter(|a| a.kind()=="identifier") else { return false; };
++    let Some(id) = m.decl_id_of(array) else { return false; };
++    let d = &m.decls[id];
++    if !matches!(d.kind, DeclKind::Let | DeclKind::Var | DeclKind::Const) { return false; }
++    let Some(decl) = d.declarator else { return false; };
++    let Some(stmt) = decl.parent().filter(|p| p.kind()=="local_variable_declaration") else { return false; };
++    if !sql_dominates(stmt,n) { return false; }
++    let Some(ty) = d.ty else { return false; };
++    let written: Vec<u8> = text(ty,src).iter().copied().filter(|b| !b.is_ascii_whitespace()).collect();
++    let dims = decl.child_by_field_name("dimensions");
++    let split_type = matches!(written.as_slice(), b"String[]" | b"java.lang.String[]") && dims.is_none()
++        || matches!(written.as_slice(), b"String" | b"java.lang.String")
++            && dims.is_some_and(|x| text(x,src)==b"[]");
++    if !split_type { return false; }
++    let Some(init) = decl.child_by_field_name("value").filter(|x| x.kind()=="method_invocation") else { return false; };
++    if method_name(init,src)!=b"split" { return false; }
++    let Some(receiver) = init.child_by_field_name("object") else { return false; };
++    // Do not infer the result of a custom method named split. The receiver
++    // must be a String literal or a proven local String variable.
++    if receiver.kind()!="string_literal" {
++        if receiver.kind()!="identifier" || !m.decl_of(receiver).and_then(|d| d.ty)
++            .is_some_and(|t| matches!(text(t,src), b"String" | b"java.lang.String")) { return false; }
++        if m.decls.iter().any(|d| d.kind==DeclKind::Class && d.name=="String") { return false; }
++        let Some(root)=m.root else { return false; };
++        let mut cursor=root.walk();
++        if root.named_children(&mut cursor).any(|x| x.kind()=="import_declaration"
++            && text(x,src).ends_with(b".String;") && !text(x,src).ends_with(b"java.lang.String;")) { return false; }
++    }
++    if !proven_literal_sql(m,receiver,src,depth) { return false; }
++    let args=call_arguments(init);
++    if args.len()!=1 || args[0].kind()!="string_literal" { return false; }
++    for r in m.refs.iter().filter(|r| r.decl==Some(id)) {
++        if r.write { return false; }
++        let Some(parent)=r.node.parent() else { return false; };
++        if parent.kind()=="field_access" && parent.child_by_field_name("object")==Some(r.node)
++            && parent.child_by_field_name("field").is_some_and(|f| text(f,src)==b"length") { continue; }
++        if parent.kind()!="array_access" || parent.child_by_field_name("array")!=Some(r.node) { return false; }
++        let mut use_node=parent;
++        while let Some(p)=use_node.parent().filter(|p| p.kind()=="parenthesized_expression") { use_node=p; }
++        if use_node.parent().is_some_and(|p| p.kind()=="update_expression"
++            || p.kind()=="assignment_expression" && p.child_by_field_name("left")==Some(use_node)) { return false; }
++    }
++    true
++}
++
++pub(super) fn proven_literal_sql<'t>(m: &crate::semantic::Model<'t>, n: Node<'t>, src: &[u8], depth: u8) -> bool {
++    if depth >= 16 || m.refs.len() > 20_000 || m.root.is_none_or(|root| root.has_error()) { return false; }
++    let next = depth + 1;
++    match n.kind() {
++        "string_literal" | "verbatim_string_literal" | "character_literal" | "integer_literal" | "decimal_integer_literal" => true,
++        "parenthesized_expression" => n.named_child(0).is_some_and(|x| proven_literal_sql(m,x,src,next)),
++        "array_access" => proven_split_element(m,n,src,next),
++        "binary_expression" => n.child_by_field_name("operator").is_some_and(|o| text(o,src)==b"+")
++            && n.child_by_field_name("left").is_some_and(|x| proven_literal_sql(m,x,src,next))
++            && n.child_by_field_name("right").is_some_and(|x| proven_literal_sql(m,x,src,next)),
++        "identifier" => {
++            use crate::semantic::DeclKind;
++            let Some(id) = m.decl_id_of(n) else { return false; };
++            let d = &m.decls[id];
++            if !matches!(d.kind, DeclKind::Let | DeclKind::Var | DeclKind::Const) { return false; }
++            // No custom operators, object conversion, fields, or ref locals.
++            if !d.ty.is_some_and(|t| matches!(text(t,src), b"String" | b"java.lang.String" | b"string" | b"System.String")) { return false; }
++            let Some(decl) = d.declarator else { return false; };
++            let Some(decl_stmt) = decl.parent().and_then(|p| if p.kind()=="variable_declaration" { p.parent() } else { Some(p) }) else { return false; };
++            if !matches!(decl_stmt.kind(), "local_variable_declaration" | "local_declaration_statement") || !sql_dominates(decl_stmt,n) { return false; }
++            let init = decl.child_by_field_name("value").or_else(|| if decl.named_child_count()>1 { decl.named_child(decl.named_child_count() as u32-1) } else { None });
++            let literal = |v: Node| matches!(v.kind(), "string_literal" | "verbatim_string_literal");
++            let mut established = false;
++            if let Some(v)=init { if !literal(v) { return false; } established=true; }
++            // All writes, including writes after this use and in nested scopes,
++            // must be known literal assignments. This prevents loop/back-edge,
++            // closure and branch order from silently turning unknown into safe.
++            for r in m.refs.iter().filter(|r| r.decl==Some(id)) {
++                // C# by-ref aliases may mutate the value outside an assignment.
++                if r.node.parent().is_some_and(|p| p.kind()=="ref_expression" || p.kind()=="argument" && (text(p,src).starts_with(b"ref ") || text(p,src).starts_with(b"out "))) { return false; }
++                if !r.write { continue; }
++                let Some(a)=r.node.parent().filter(|p| p.kind()=="assignment_expression") else { return false; };
++                if a.child_by_field_name("left")!=Some(r.node) || !a.child_by_field_name("operator").is_some_and(|o| text(o,src)==b"=")
++                    || !a.child_by_field_name("right").is_some_and(literal) { return false; }
++                if a.parent().is_some_and(|p| p.kind()=="expression_statement" && sql_dominates(p,n)) { established=true; }
++            }
++            established
++        }
++        _ => false,
++    }
+ }
+ 
+ fn sql_built_dynamically(call: Node, src: &[u8]) -> bool {
+@@ -1418,6 +1550,25 @@
+     }
+ 
+     #[test]
++    fn quilons_dynamic_sql_literal_local_proof() {
++        let src = "class A { void f(String external) {\nString known; known=\"fixed\";\ns.executeQuery(\"SELECT \" + known);\nString maybe=\"fixed\"; if (flag) { maybe=external; }\ns.executeQuery(\"SELECT \" + maybe);\ns.executeQuery(\"SELECT \" + external);\n} }";
++        assert_eq!(flagged("java/sql-built-dynamically", src), [5,6]);
++    }
++
++    #[test]
++    fn quilons_dynamic_sql_literal_split_elements() {
++        let src = r#"class A { void f(String external) {
++String data; data="fixed-a"; String names[]=data.split("-");
++for(int i=0;i<names.length;i++) { s.addBatch("SELECT " + names[i]); }
++String[] direct="fixed-b".split("-"); s.addBatch("SELECT " + direct[0]);
++String[] unknown=external.split("-"); s.addBatch("SELECT " + unknown[0]);
++String[] changed="fixed".split("-"); changed[0]=external; s.addBatch("SELECT " + changed[0]);
++String[] escaped="fixed".split("-"); mutate(escaped); s.addBatch("SELECT " + escaped[0]);
++} }"#;
++        assert_eq!(flagged("java/sql-built-dynamically", src), [5,6,7]);
++    }
++
++    #[test]
+     fn trust_and_hostname_checks() {
+         let src = "class T {\npublic void checkServerTrusted(X509Certificate[] c, String a) {}\npublic void checkClientTrusted(X509Certificate[] c, String a) { check(c); }\npublic boolean verify(String h, SSLSession s) { return true; }\npublic boolean verify(String h, SSLSession s) { return h.equals(\"x\"); }\nObject o = NoopHostnameVerifier.INSTANCE;\nObject p = Foo.INSTANCE;\n}";
+         assert_eq!(flagged("java/trust-manager-accepts-all", src), [2]);
+--- a/crates/sonda-core/src/semantic/cs_taint.rs
++++ b/crates/sonda-core/src/semantic/cs_taint.rs
+@@ -474,7 +474,7 @@
+     // `Request`'s member, or a `Map…` handler's parameter: a file that
+     // mentions none of them has no request's value to follow. Most don't,
+     // but their methods can still take one from another file's (T4).
+-    let sources = might_have_sources(src);
++    let sources = might_have_sources(src) || (external_input_kind(kind) && might_have_external_inputs(src));
+     let Some(infer) = Infer::new(m, src) else {
+         return TaintResult::default();
+     };
+@@ -1418,6 +1418,15 @@
+     needles.iter().any(|n| has(n))
+ }
+ 
++fn external_input_kind(kind: SinkKind) -> bool {
++    matches!(kind, SinkKind::Sql | SinkKind::Command | SinkKind::Path)
++}
++
++fn might_have_external_inputs(src: &[u8]) -> bool {
++    ["Environment", "Console", "ReadLine", "ReadToEnd", "ReadAll", "ReadLines", "ReadText", "GetString", "GetValue", "GetStream", "OpenRead", "DownloadString", "HttpRequest", "HttpContext", "SqlDataReader", "DbDataReader", "OdbcDataReader", "OleDbDataReader", "WebClient", "StreamReader"]
++        .iter().any(|n| src.windows(n.len()).any(|w| w == n.as_bytes()))
++}
++
+ fn might_have_sources(src: &[u8]) -> bool {
+     const NEEDLES: &[&[u8]] = &[b"Controller", b"HttpRequest", b"HttpContext", b".Map"];
+     let has = |needle: &[u8]| src.windows(needle.len()).any(|w| w == needle);
+@@ -1884,7 +1893,13 @@
+         "object_creation_expression" => {
+             let ty = infer.written(n.child_by_field_name("type")?)?;
+             let spec = CTOR_SINKS.iter().find(|s| s.kind == kind && ty.is(s.ty))?;
+-            let values = pick(spec.args, &arguments(n));
++            let all = arguments(n);
++            if kind == SinkKind::Path && matches!(spec.ty, "System.IO.StreamReader" | "System.IO.StreamWriter")
++                && all.first().is_some_and(|arg| infer.type_of(*arg).is_some_and(|t|
++                    t.is("System.IO.Stream") || infer.supertypes(&t).iter().any(|base| base.is("System.IO.Stream")))) {
++                return None;
++            }
++            let values = pick(spec.args, &all);
+             let name = spec.ty.rsplit('.').next().unwrap_or(spec.ty);
+             (!values.is_empty()).then(|| Sink {
+                 node: n,
+@@ -2063,7 +2078,9 @@
+             let left = n.child_by_field_name("left")?;
+             (left.kind() == "member_access_expression").then_some(())?;
+             (text(left.child_by_field_name("name")?) == "CommandText").then_some(())?;
+-            (text(n.child_by_field_name("operator")?) == "=").then_some(())?;
++            // Appending untrusted text to an existing command is a SQL sink
++            // just like assigning it. The RHS must itself carry taint.
++            matches!(text(n.child_by_field_name("operator")?), "=" | "+=").then_some(())?;
+             let receiver = left.child_by_field_name("expression")?;
+             is_command(m, infer, receiver).then_some(())?;
+             Some(Sink {
+@@ -2489,7 +2506,25 @@
+             ]),
+             "invocation_expression" => self.invocation_step(n, state),
+             "object_creation_expression" => {
+-                let ty = n.child_by_field_name("type").map(|t| self.text(t));
++                let ty_node = n.child_by_field_name("type");
++                if external_input_kind(self.kind) && let Some(t) = ty_node {
++                    if self.written_external_type(t, "System.IO.FileStream") {
++                        return TaintStep::Found(self.external_path(n));
++                    }
++                    if self.written_external_type(t, "System.IO.StreamReader") {
++                        let args = arguments(n);
++                        if let Some(first) = args.first().copied() {
++                            // A path constructor opens external data; a stream constructor
++                            // carries only the stream's provenance. A MemoryStream is not
++                            // automatically external, and StringReader is not a source.
++                            if matches!(first.kind(), "string_literal" | "verbatim_string_literal") || self.infer.type_of(first).is_some_and(|t| t.is(STRING)) {
++                                return TaintStep::Found(self.external_path(n));
++                            }
++                            return TaintStep::Visit(vec![first]);
++                        }
++                    }
++                }
++                let ty = ty_node.map(|t| self.text(t));
+                 if matches!(
+                     ty,
+                     Some(
+@@ -2550,6 +2585,12 @@
+                 Some(path) => TaintStep::Fallback(path),
+                 None => TaintStep::Visit(Vec::new()),
+             };
++        }
++        // A typed external input may be absent from the platform index (for
++        // example a provider reader). Recognize it before treating its return
++        // as a project call; genuine local methods were resolved above.
++        if let Some(path) = self.external_input(n) {
++            return TaintStep::Found(path);
+         }
+         if self.from_calls && self.file.external_callee(n).is_some() {
+             return TaintStep::Fallback(vec![Step {
+@@ -2803,13 +2844,64 @@
+             .is_some_and(|t| is_safe_type(self.infer, &t))
+     }
+ 
++    fn written_external_type(&self, n: Node, qualified: &str) -> bool {
++        let written = self.text(n);
++        let Some((ns, short)) = qualified.rsplit_once('.') else { return false; };
++        written == qualified || (written == short && self.infer.in_scope(ns, n.start_byte()) && !self.infer.declares(short))
++    }
++
++    fn receiver_type(&self, n: Node, qualified: &str) -> bool {
++        if let Some(t) = self.infer.type_of(n) {
++            if t.is(qualified) || self.infer.supertypes(&t).iter().any(|s| s.is(qualified)) { return true; }
++        }
++        // Framework/provider types may not be in the platform index. Only
++        // accept a declared, imported/qualified type, never a method name alone.
++        self.m.decl_of(n).and_then(|d| d.ty)
++            .is_some_and(|t| self.written_external_type(t, qualified))
++    }
++
++    fn static_input_type(&self, n: Node, qualified: &str) -> bool {
++        self.m.decl_of(n).is_none() && self.written_external_type(n, qualified)
++    }
++
++    fn external_path(&self, n: Node<'t>) -> Path<'t> {
++        vec![Step { node: n, message: format!("external input `{}`", self.text(n).chars().take(120).collect::<String>()) }]
++    }
++
++    fn external_input(&self, call: Node<'t>) -> Option<Path<'t>> {
++        if !external_input_kind(self.kind) { return None; }
++        let f = call.child_by_field_name("function")?;
++        let name = self.text(bare_name(f.child_by_field_name("name")?));
++        let r = f.child_by_field_name("expression")?;
++        let is_source = match name {
++            "GetEnvironmentVariable" => self.static_input_type(r, "System.Environment"),
++            "ReadLine" => self.static_input_type(r, "System.Console"),
++            "ReadAllText" | "ReadAllTextAsync" | "ReadAllLines" | "ReadAllLinesAsync" | "ReadAllBytes" | "ReadAllBytesAsync" | "ReadLines" | "OpenRead" | "OpenText" =>
++                self.static_input_type(r, "System.IO.File") || self.receiver_type(r, "System.Net.WebClient"),
++            "GetStream" => self.receiver_type(r, "System.Net.Sockets.TcpClient"),
++            "GetResponseStream" => self.receiver_type(r, "System.Net.WebResponse"),
++            "DownloadString" | "DownloadData" => self.receiver_type(r, "System.Net.WebClient"),
++            "GetString" | "GetValue" => ["System.Data.Common.DbDataReader", "System.Data.IDataRecord", "System.Data.SqlClient.SqlDataReader", "Microsoft.Data.SqlClient.SqlDataReader", "System.Data.Odbc.OdbcDataReader", "System.Data.OleDb.OleDbDataReader"]
++                .iter().any(|t| self.receiver_type(r,t)),
++            _ => false,
++        };
++        is_source.then(|| self.external_path(call))
++    }
++
+     /// `Request.Query`, `HttpContext.Request.Form`: a source.
+     fn request_member(&self, n: Node<'t>) -> Option<Path<'t>> {
+         let name = self.text(n.child_by_field_name("name")?);
+-        if !REQUEST_MEMBERS.contains(&name) {
+-            return None;
+-        }
+         let receiver = n.child_by_field_name("expression")?;
++        if external_input_kind(self.kind) {
++            if name == "In" && self.static_input_type(receiver, "System.Console") {
++                return Some(self.external_path(n));
++            }
++            if matches!(name, "Params" | "QueryString" | "Form" | "Headers" | "Cookies" | "Path" | "RawUrl")
++                && self.receiver_type(receiver, "System.Web.HttpRequest") {
++                return Some(self.external_path(n));
++            }
++        }
++        if !REQUEST_MEMBERS.contains(&name) { return None; }
+         let request = self
+             .infer
+             .type_of(receiver)
+@@ -2861,6 +2953,11 @@
+         if PROPAGATING_TYPES.iter().any(|k| on_type(k)) {
+             from.extend(receiver);
+             from.extend(args);
++        } else if external_input_kind(self.kind) && receiver.is_some_and(|r|
++            (matches!(name, "ReadLine" | "ReadLineAsync" | "ReadToEnd" | "ReadToEndAsync")
++                && ["System.IO.StreamReader", "System.IO.TextReader", "System.IO.StringReader"].iter().any(|t| self.receiver_type(r,t)))
++            || (matches!(name, "Get" | "GetValues") && (self.receiver_type(r,"System.Collections.Specialized.NameValueCollection") || self.request_member(r).is_some()))) {
++            from.extend(receiver);
+         } else if PROPAGATING_METHODS.contains(&name) {
+             // On a collection or any object: what it holds. An extension
+             // method's receiver is the call's receiver too.
+@@ -3250,6 +3347,54 @@
+             steps[crate::semantic::taint::MAX_STEPS - 1],
+             "passed to `SqlCommand`"
+         );
++    }
++
++    #[test]
++    fn quilons_external_input_sources() {
++        let cases = [
++            ("using System; using System.Diagnostics;", "var data = Environment.GetEnvironmentVariable(\"APP_INPUT\"); Process.Start(data);", true),
++            ("using System; using System.Diagnostics;", "var data = Console.ReadLine(); Process.Start(data);", true),
++            ("using System.IO; using System.Diagnostics;", "using (StreamReader r = new StreamReader(\"input.txt\")) { Process.Start(r.ReadLine()); }", true),
++            ("using System.IO; using System.Diagnostics;", "using (StreamReader r = new StreamReader(new MemoryStream(new byte[0]))) { Process.Start(r.ReadLine()); }", false),
++            ("using System; using System.Diagnostics;", "string data = Environment.GetEnvironmentVariable(\"APP_INPUT\"); data = \"fixed\"; Process.Start(data);", false),
++        ];
++        for (u, body, expected) in cases {
++            let src = format!("{u} class C {{ void F() {{ {body} }} }}");
++            assert_eq!(!issues_of("cs/command-injection", &src).is_empty(), expected, "{body}");
++        }
++        let src = "using System.Web; using System.Diagnostics; class C { void F(HttpRequest r) { Process.Start(r.QueryString[\"key\"]); } }";
++        assert!(!issues_of("cs/command-injection", src).is_empty());
++        let src = "using System; using System.IO; class C { void F() { File.ReadAllText(Environment.GetEnvironmentVariable(\"APP_INPUT\")); } }";
++        assert!(!issues_of("cs/path-injection", src).is_empty());
++        let src = "using System; using System.Data.SqlClient; class C { void F() { new SqlCommand(\"SELECT \" + Environment.GetEnvironmentVariable(\"APP_INPUT\")); } }";
++        assert!(!issues_of("cs/sql-injection", src).is_empty());
++        let src = "using System.Data.SqlClient; using System.Diagnostics; class C { void F(SqlDataReader reader) { Process.Start(reader.GetString(0)); } }";
++        assert!(!issues_of("cs/command-injection", src).is_empty());
++        let src = "using System.Net.Sockets; using System.IO; using System.Diagnostics; class C { void F(TcpClient client) { var reader = new StreamReader(client.GetStream()); Process.Start(reader.ReadLine()); } }";
++        assert!(!issues_of("cs/command-injection", src).is_empty());
++        let src = "using System.Web; using System.Diagnostics; class C { void F(HttpRequest r) { Process.Start(r.Params.Get(\"key\")); } }";
++        assert!(!issues_of("cs/command-injection", src).is_empty());
++        let src = "using System.Web; using System.Diagnostics; class C { void F(HttpRequest r) { var cookies = r.Cookies; Process.Start(cookies[0].Value); } }";
++        assert!(!issues_of("cs/command-injection", src).is_empty());
++        let src = "using System; using System.Diagnostics; class Environment { public static string GetEnvironmentVariable(string k) => \"fixed\"; } class C { void F() { Process.Start(Environment.GetEnvironmentVariable(\"k\")); } }";
++        assert!(issues_of("cs/command-injection", src).is_empty());
++    }
++
++    #[test]
++    fn quilons_compound_command_text() {
++        let src = r#"using System; using System.Data.SqlClient; class C {
++void F() { string data=Environment.GetEnvironmentVariable("APP_INPUT");
++string[] names=data.Split('-'); var cmd=new SqlCommand();
++for(int i=0;i<names.Length;i++) { cmd.CommandText += "SELECT " + names[i]; }
++} }"#;
++        assert!(!issues_of("cs/sql-injection", src).is_empty());
++        let safe = r#"using System; using System.Data.SqlClient; class C {
++void F() { var cmd=new SqlCommand(); cmd.CommandText += "SELECT @id";
++cmd.Parameters.AddWithValue("@id",Environment.GetEnvironmentVariable("APP_INPUT")); } }"#;
++        assert!(issues_of("cs/sql-injection", safe).is_empty());
++        let custom = r#"using System; class Local { public string CommandText; }
++class C { void F() { var obj=new Local(); obj.CommandText += Environment.GetEnvironmentVariable("APP_INPUT"); } }"#;
++        assert!(issues_of("cs/sql-injection", custom).is_empty());
+     }
+ 
+     #[test]
+--- a/crates/sonda-core/src/semantic/java_taint.rs
++++ b/crates/sonda-core/src/semantic/java_taint.rs
+@@ -945,6 +945,17 @@
+                 self.write(object, arg, How::Added);
+             }
+         }
++        // Loading properties from an external stream introduces that stream's
++        // data, not the filename or property key. Keep it in the existing write model.
++        if self.external_input_enabled() && matches!(name, "load" | "loadFromXML")
++            && let Some(object) = n.child_by_field_name("object")
++            && object.kind() == "identifier"
++            && self.input_receiver_is(object, "java.util.Properties")
++        {
++            if let Some(value) = arguments(n).first().copied() {
++                self.write(object, value, How::Added);
++            }
++        }
+         // Membership or equality alone does not establish a safety condition:
+         // a denylist, an ignored boolean, or an opposite branch may admit input.
+         // Do not globally suppress it for these sink kinds. Precise dominating
+@@ -1481,6 +1492,12 @@
+         depth: u32,
+     ) -> Option<Path<'t>> {
+         let object = n.child_by_field_name("object")?;
++        if self.external_input_enabled()
++            && n.child_by_field_name("field").is_some_and(|f| self.text(f) == "in")
++            && self.input_static_class(object, "java.lang.System")
++        {
++            return Some(self.external_input_path(n));
++        }
+         if object.kind() != "this" {
+             return self.taint(object, state, depth);
+         }
+@@ -1499,6 +1516,14 @@
+         depth: u32,
+     ) -> Option<Path<'t>> {
+         let ty = n.child_by_field_name("type")?;
++        if self.external_input_enabled() && ["java.io.FileInputStream", "java.io.FileReader"]
++            .iter().any(|q| self.execution_jdk_type(ty, q))
++        {
++            return Some(self.external_input_path(n));
++        }
++        if self.external_input_enabled() && self.execution_jdk_type(ty, "java.util.StringTokenizer") {
++            return arguments(n).first().and_then(|v| self.taint(*v,state,depth));
++        }
+         if !PROPAGATING_NEW.contains(&last_name(self.text(ty))) {
+             return None;
+         }
+@@ -1540,8 +1565,21 @@
+             if let Some(path)=self.taint(v,state,depth) {return Some(path);}
+         }
+         let object = call.child_by_field_name("object");
++        // A file descriptor is an opaque handle, not the contents of the
++        // stream or a pathname. Opening the stream still has its own sink.
++        if self.external_input_enabled() && name == "getFD"
++            && object.is_some_and(|o| ["java.io.FileInputStream", "java.io.FileOutputStream", "java.io.RandomAccessFile"]
++                .iter().any(|q| self.input_receiver_is(o, q)))
++        {
++            return None;
++        }
+         if let Some(o) = object
+             && let Some(path) = self.request_value(call, o, name)
++        {
++            return Some(path);
++        }
++        if let Some(o) = object
++            && let Some(path) = self.external_input(call, o, name)
+         {
+             return Some(path);
+         }
+@@ -2075,6 +2113,50 @@
+                 message: format!("request value `{}`", short(self.text(call))),
+             }]
+         })
++    }
++
++    // Standard JDK external-input APIs. Restrict additional source modelling
++    // to the three SG04 security categories. Configuration and stored data are
++    // potentially attacker-controlled across a trust boundary; an actual
++    // deployment's trust policy may differ. Never classify arbitrary calls
++    // with the same method names or a reader over a known constant as sources.
++    fn external_input_enabled(&self) -> bool {
++        matches!(self.kind, SinkKind::Sql | SinkKind::Command | SinkKind::Path)
++    }
++
++    fn external_input_path(&self, n: Node<'t>) -> Path<'t> {
++        vec![Step { node: n, message: format!("external input `{}`", short(self.text(n))) }]
++    }
++
++    fn input_static_class(&self, n: Node<'t>, qualified: &str) -> bool {
++        let n = unwrap(n);
++        self.decl_of(n).is_none() && self.execution_jdk_type(n, qualified)
++    }
++
++    fn input_receiver_is(&self, n: Node<'t>, qualified: &str) -> bool {
++        let n = unwrap(n);
++        let ty = match n.kind() {
++            "identifier" => self.decl_of(n).and_then(|d| self.m.decls[d].ty),
++            "object_creation_expression" | "cast_expression" => n.child_by_field_name("type"),
++            _ => None,
++        };
++        ty.is_some_and(|t| self.execution_jdk_type(t, qualified))
++    }
++
++    fn external_input(&self, call: Node<'t>, object: Node<'t>, name: &str) -> Option<Path<'t>> {
++        if !self.external_input_enabled() { return None; }
++        let is_source = match name {
++            "getenv" | "getProperty" => self.input_static_class(object, "java.lang.System"),
++            "getInputStream" => ["java.net.Socket", "java.net.URLConnection", "java.net.HttpURLConnection"]
++                .iter().any(|q| self.input_receiver_is(object, q)),
++            "getString" | "getNString" | "getObject" | "getBytes" => self.input_receiver_is(object, "java.sql.ResultSet"),
++            "readLine" => self.input_receiver_is(object, "java.io.Console") ||
++                (object.kind() == "method_invocation"
++                    && object.child_by_field_name("name").is_some_and(|n| self.text(n) == "console")
++                    && object.child_by_field_name("object").is_some_and(|o| self.input_static_class(o, "java.lang.System"))),
++            _ => false,
++        };
++        is_source.then(|| self.external_input_path(call))
+     }
+ 
+     // ------------------------------------------------------------ sinks
+@@ -2461,6 +2543,16 @@
+             // `new File(parent, child)` and `new ProcessBuilder(a, b)`
+             // take their parts alike; a `PrintWriter` over a stream isn't
+             // a path.
++            let args = if self.kind == SinkKind::Path {
++                // Stream/reader/descriptor objects are not file path strings.
++                // Keep the separate sink at the actual file-opening call.
++                args.into_iter().filter(|a| ![
++                    "java.io.FileInputStream", "java.io.FileOutputStream", "java.io.FileReader",
++                    "java.io.FileWriter", "java.io.BufferedReader", "java.io.InputStreamReader",
++                    "java.io.InputStream", "java.io.OutputStream", "java.io.Reader", "java.io.Writer",
++                    "java.io.FileDescriptor", "java.io.RandomAccessFile",
++                ].iter().any(|q| self.input_receiver_is(*a, q))).collect()
++            } else { args };
+             return Some((format!("new {ty}"), args));
+         }
+         let name = self.text(call.child_by_field_name("name")?);
+@@ -2888,6 +2980,49 @@
+     }
+ 
+     #[test]
++    fn quilons_external_jdk_input_sources_and_clean_controls() {
++        let rule = "java/command-injection";
++        let cases = [
++            ("String p=System.getenv(\"APP_INPUT\"); Runtime.getRuntime().exec(p);", true),
++            ("String p=java.lang.System.getProperty(\"app.input\"); Runtime.getRuntime().exec(p);", true),
++            ("String p=System.console().readLine(); Runtime.getRuntime().exec(p);", true),
++            ("java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(System.in)); Runtime.getRuntime().exec(r.readLine());", true),
++            ("java.io.BufferedReader r=new java.io.BufferedReader(new java.io.FileReader(\"settings.txt\")); Runtime.getRuntime().exec(r.readLine());", true),
++            ("java.net.Socket socket=new java.net.Socket(); java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(socket.getInputStream())); Runtime.getRuntime().exec(r.readLine());", true),
++            ("java.sql.ResultSet rows=obtainRows(); String p=rows.getString(1); Runtime.getRuntime().exec(p);", true),
++            ("java.util.Properties props=new java.util.Properties(); props.load(new java.io.FileInputStream(\"settings.properties\")); Runtime.getRuntime().exec(props.getProperty(\"action\"));", true),
++            ("java.util.StringTokenizer t=new java.util.StringTokenizer(request.getQueryString(),\"&\"); Runtime.getRuntime().exec(t.nextToken());", true),
++            ("java.io.BufferedReader r=new java.io.BufferedReader(new java.io.StringReader(\"fixed\")); Runtime.getRuntime().exec(r.readLine());", false),
++            ("java.util.Properties props=new java.util.Properties(); props.load(new java.io.StringReader(\"action=fixed\")); Runtime.getRuntime().exec(props.getProperty(\"action\"));", false),
++            ("String p=System.getenv(\"APP_INPUT\"); p=\"fixed\"; Runtime.getRuntime().exec(p);", false),
++        ];
++        for (body, expected) in cases {
++            assert_eq!(!flagged(rule, &servlet(body)).is_empty(), expected, "{body}");
++        }
++        let shadow = "class System { static String getenv(String key) { return \"fixed\"; } } class Entry { void f() throws Exception { Runtime.getRuntime().exec(System.getenv(\"k\")); } }";
++        assert!(flagged(rule, shadow).is_empty());
++        let sql = servlet("String p=System.getenv(\"APP_INPUT\"); stmt.executeQuery(\"SELECT * FROM T WHERE x=\"+p);");
++        assert!(!flagged("java/sql-injection", &sql).is_empty());
++        let path = servlet("String p=System.getenv(\"APP_INPUT\"); new FileInputStream(p);");
++        assert!(!flagged("java/path-injection", &path).is_empty());
++    }
++
++    #[test]
++    fn quilons_stream_handle_is_not_a_path() {
++        let rule = "java/path-injection";
++        let clean = servlet(r#"String filename="fixed.txt";
++new java.io.FileOutputStream(new java.io.FileInputStream(filename).getFD());"#);
++        assert!(flagged(rule, &clean).is_empty());
++        let bad = servlet(r#"String filename=request.getParameter("name");
++java.io.FileInputStream stream=new java.io.FileInputStream(filename);
++new java.io.FileOutputStream(stream.getFD());"#);
++        assert_eq!(flagged(rule, &bad), [4]);
++        let bad_read = servlet(r#"java.io.BufferedReader r=new java.io.BufferedReader(new java.io.FileReader("input.txt"));
++new java.io.FileInputStream(r.readLine());"#);
++        assert_eq!(flagged(rule, &bad_read), [4]);
++    }
++
++    #[test]
+     fn quilons_execution_context_resource_helper_resolution() {
+         use crate::scanner::{ScanOptions,scan};
+         let cfg=Config::default();let rules=RuleSet::new(&cfg.rules).unwrap();

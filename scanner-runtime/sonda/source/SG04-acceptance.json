@@ -1,0 +1,38 @@
+{
+  "binaryLocation": "C:\\Sajith\\GPTImplementation\\S03_SONDA_SG04_CLOSE_20261203_150229_7e2e2dc6\\retained-binary\\sonda",
+  "binarySHA256": "b7c7e2ba822cd2590d0c2c9ec3657befec8061c224d47ff803fd23a9f65eebbf",
+  "evidenceArchives": {
+    "S03_SONDA_SG04_CLOSURE_EVIDENCE_20261203_150229_7e2e2dc6.zip": "f09ef525e6b3321fd1062458714a9853436784cf849fba6c68a1b8764e6116a5",
+    "S03_SONDA_SG04_LICENSE_EVIDENCE_20261203_152135_c834ee7d.zip": "6be80d8a6a2b2525711c685ff4705947aa2f48032f016f72824b02d694556b86",
+    "S03_SONDA_SG04_RUNTIME_NOTICE_EVIDENCE_20261203_152814_35224c6f.zip": "e0e58e63084a9f8afaca6d62f0cf79434dca6bc5549f11b0fa4cfb0832b19e44",
+    "S03_Sonda_SG04_runtime_notice_supplement.zip": "33aee84e0d17f4e4977ca8c11fd11bb1f369eb1f9061a438fcaec7131a173757",
+    "SG04_SONDA_UPSTREAM_SOURCE.zip": "959494a6287e437703792bce54a61799d48ed87a3ab7b31854a3884b64ba1c0a"
+  },
+  "limitations": "Evidence-based source and notice review, not independent binary/source reproducibility proof or legal opinion. SG05 must preserve exact binary identity, ship notices and verify final worker/image distribution separately. Temporary compiler objects unavailable; toolchain source provenance used. Original runtime crate archive bytes not included; recorded digests match pinned lock.",
+  "productionReleaseAuthorized": false,
+  "qualification": {
+    "julietCSharp": "57/57",
+    "julietJava": "96/96",
+    "licensing": "engineering evidence review accepted for exact binary only",
+    "owasp": {
+      "FN": 45,
+      "FP": 0,
+      "TN": 492,
+      "TP": 486
+    },
+    "projectAccounting": "accepted for tested bounded reporting scope",
+    "regressions": "36/36",
+    "rustTests": "108/108 (prior accepted closure evidence)"
+  },
+  "sg05Requirements": [
+    "Integrate into existing SentryCode repository only",
+    "Retain pinned source and cumulative patches and build inputs",
+    "Verify retained binary digest and final distributed artifact identity",
+    "Ship complete applicable distribution-notices directory with binary",
+    "Qualify complete worker/image contents under existing no GPL/LGPL distribution policy",
+    "Validate orchestration, UI and regression contracts; commit, merge, push only after acceptance"
+  ],
+  "slice": "SG04",
+  "status": "ACCEPTED_FOR_SG05_INTEGRATION",
+  "v7AccuracyBaselineSHA256": "17e9f6f9e6acbcc0de22f19023fbeebec85dca8b731056b17bd92a92a624ba92"
+}

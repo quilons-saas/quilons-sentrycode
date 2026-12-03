@@ -1,0 +1,588 @@
+--- a/crates/sonda-core/src/semantic/java_taint.rs
++++ b/crates/sonda-core/src/semantic/java_taint.rs
+@@ -4,7 +4,9 @@
+ //! Like JavaScript's and Python's, it's **flow-insensitive**, over the
+ //! scopes of Java's binder (S1): a variable that is ever assigned a request's
+ //! value holds it everywhere in its scope, and the whole file is one fixed
+-//! point over its writes.
++//! point over its writes. QUILONS Patch B adds bounded, proof-based
++//! refinements for SQL, command and path sinks; unsupported cases retain
++//! the original fixed-point analysis.
+ //!
+ //! Precision before recall, as the ADR says:
+ //! - a call this module doesn't know returns an untainted value, so a
+@@ -704,6 +706,9 @@
+ 
+ // ---------------------------------------------------------------- the file
+ 
++#[derive(Clone, Debug, PartialEq, Eq)]
++enum PreciseConst { Int(i32), Bool(bool), Char(u16), Text(String) }
++
+ struct Cx<'a, 't> {
+     m: &'a Model<'t>,
+     src: &'a [u8],
+@@ -720,6 +725,7 @@
+     calls: Vec<Node<'t>>,
+     returns: Vec<Node<'t>>,
+     evaluations: Cell<u64>,
++    precision_evaluations: Cell<u64>,
+     /// The methods of this file by name, for a call to one of them (T3).
+     methods: HashMap<String, Vec<usize>>,
+     /// The file's package, for the names other files call its types by.
+@@ -778,6 +784,7 @@
+             calls: Vec::new(),
+             returns: Vec::new(),
+             evaluations: Cell::new(0),
++            precision_evaluations: Cell::new(0),
+             methods: HashMap::new(),
+             package: package_of(root, src),
+             from_calls: Cell::new(false),
+@@ -792,6 +799,14 @@
+             }
+         }
+         cx.collect(root)?;
++        if cx.precision_enabled() {
++            let dead_writes: HashSet<_> = cx.writes.iter().filter(|w|!cx.reachable(w.target_node)).map(|w|w.target_node.id()).collect();
++            let dead_calls: HashSet<_> = cx.calls.iter().filter(|n|!cx.reachable(**n)).map(|n|n.id()).collect();
++            let dead_returns: HashSet<_> = cx.returns.iter().filter(|n|!cx.reachable(**n)).map(|n|n.id()).collect();
++            cx.writes.retain(|w|!dead_writes.contains(&w.target_node.id()));
++            cx.calls.retain(|n|!dead_calls.contains(&n.id()));
++            cx.returns.retain(|n|!dead_returns.contains(&n.id()));
++        }
+         cx.annotated_parameters();
+         cx.index_methods();
+         Some(cx)
+@@ -816,6 +831,9 @@
+             stack.extend(children.into_iter().rev());
+         }
+         // A variable named as a check's receiver or argument is validated.
++        // Preserve the original behavior for other sink kinds. For the
++        // three qualified categories, only a proven guard at the use may sanitize.
++        if self.precision_enabled() { checks.clear(); }
+         for call in checks {
+             let mut named: Vec<Node<'t>> = arguments(call);
+             named.extend(call.child_by_field_name("object"));
+@@ -1001,6 +1019,359 @@
+         None
+     }
+ 
++    // QUILONS Patch B: bounded refinements. Unknown syntax never proves a value
++    // clean; the original fixed point remains the fallback for unsupported flow.
++    fn precision_enabled(&self) -> bool {
++        matches!(self.kind, SinkKind::Sql | SinkKind::Command | SinkKind::Path)
++            && self.writes.len() <= 2000 && self.m.refs.len() <= 20000
++    }
++
++    fn precision_step(&self) -> bool {
++        let n=self.precision_evaluations.get();
++        if n>=1_000_000 { return false; }
++        self.precision_evaluations.set(n+1); true
++    }
++
++    fn local_decl(&self, d: DeclId) -> bool {
++        matches!(self.m.decls[d].kind, super::DeclKind::Let | super::DeclKind::Var | super::DeclKind::Const)
++    }
++
++    fn method_ancestor(&self, mut n: Node<'t>) -> Option<Node<'t>> {
++        loop {
++            if matches!(n.kind(), "method_declaration" | "constructor_declaration" | "lambda_expression") { return Some(n); }
++            n = n.parent()?;
++        }
++    }
++
++    fn in_loop(&self, mut n: Node<'t>) -> bool {
++        while let Some(p) = n.parent() {
++            if matches!(p.kind(), "for_statement" | "enhanced_for_statement" | "while_statement" | "do_statement") { return true; }
++            if matches!(p.kind(), "method_declaration" | "constructor_declaration" | "lambda_expression") { break; }
++            n = p;
++        }
++        false
++    }
++
++    // A standalone assignment or declaration in a block. No conditional or
++    // nested-expression writes qualify as a dominating overwrite.
++    fn write_statement(&self, w: &Write<'t>) -> Option<Node<'t>> {
++        if w.how != How::Assigned { return None; }
++        let parent = w.target_node.parent()?;
++        let stmt = match parent.kind() {
++            "variable_declarator" => parent.parent()?,
++            "assignment_expression" => parent.parent()?,
++            _ => return None,
++        };
++        if !matches!(stmt.kind(), "local_variable_declaration" | "expression_statement") { return None; }
++        (stmt.parent()?.kind() == "block").then_some(stmt)
++    }
++
++    fn dominates(&self, statement: Node<'t>, use_node: Node<'t>) -> bool {
++        let Some(block) = statement.parent() else { return false; };
++        statement.end_byte() <= use_node.start_byte()
++            && inside(use_node, block)
++            && self.method_ancestor(statement) == self.method_ancestor(use_node)
++            && !self.in_loop(statement) && !self.in_loop(use_node)
++    }
++
++    // If any other possible write intervenes, retain the fixed point. Reference
++    // writes not represented by our write collector (e.g. ++x) also defeat proof.
++    fn reaching_assignment(&self, d: DeclId, use_node: Node<'t>) -> Option<Node<'t>> {
++        if !self.local_decl(d) || self.in_loop(use_node) { return None; }
++        let (w, stmt) = self.writes.iter().filter(|w| w.target == d)
++            .filter_map(|w| self.write_statement(w).map(|s| (w,s)))
++            .filter(|(_, s)| self.dominates(*s, use_node))
++            .max_by_key(|(_, s)| s.end_byte())?;
++        if self.writes.iter().any(|other| other.target == d && other.target_node.start_byte() >= stmt.end_byte()
++            && other.target_node.start_byte() < use_node.start_byte()) { return None; }
++        if self.m.refs.iter().any(|r| r.decl == Some(d) && r.write && r.node.start_byte() >= stmt.end_byte()
++            && r.node.start_byte() < use_node.start_byte()) { return None; }
++        Some(w.value)
++    }
++
++    // Only exact, side-effect-free Java constants. Unsupported operators,
++    // non-ASCII strings, escapes, overflows in literal parsing, etc. are unknown.
++    fn constant(&self, n: Node<'t>, depth: u32) -> Option<PreciseConst> {
++        if depth > 16 || !self.precision_step() { return None; }
++        let n = unwrap(n);
++        let next = depth + 1;
++        use PreciseConst::*;
++        match n.kind() {
++            "true" => Some(Bool(true)),
++            "false" => Some(Bool(false)),
++            "decimal_integer_literal" => self.text(n).replace('_', "").parse::<i32>().ok().map(Int),
++            "string_literal" | "character_literal" => {
++                let t = self.text(n); let body = t.get(1..t.len().checked_sub(1)?)?;
++                if !body.is_ascii() || body.contains('\\') || body.contains('\n') || body.contains('\r') || body.contains('"') || body.contains('\'') { return None; }
++                if n.kind() == "character_literal" { (body.len() == 1).then(|| Char(body.as_bytes()[0] as u16)) }
++                else { Some(Text(body.to_string())) }
++            }
++            "identifier" => {
++                let d = self.decl_of(n)?;
++                // No fields, parameters, narrowing conversions, or mutable local
++                // constants. Only the exact declared primitive/String type.
++                let ty = last_name(self.text(self.m.decls[d].ty?));
++                let v = self.constant(self.reaching_assignment(d, n)?, next)?;
++                match (&v, ty) { (Int(_), "int") | (Bool(_), "boolean") | (Char(_), "char") | (Text(_), "String") => Some(v), _ => None }
++            }
++            "unary_expression" => {
++                let op = self.text(n.child_by_field_name("operator")?);
++                match (op,self.constant(n.child_by_field_name("operand")?,next)?) {
++                    ("!",Bool(v)) => Some(Bool(!v)), ("-",Int(v)) => Some(Int(v.wrapping_neg())), ("+",Int(v)) => Some(Int(v)), _ => None
++                }
++            }
++            "binary_expression" => {
++                let op = self.text(n.child_by_field_name("operator")?);
++                let a = self.constant(n.child_by_field_name("left")?,next)?;
++                let b = self.constant(n.child_by_field_name("right")?,next)?;
++                match (a,b) {
++                    (Int(a),Int(b)) => match op {
++                        "+" => Some(Int(a.wrapping_add(b))), "-" => Some(Int(a.wrapping_sub(b))), "*" => Some(Int(a.wrapping_mul(b))),
++                        "/" if b != 0 => Some(Int(a.wrapping_div(b))), "%" if b != 0 => Some(Int(a.wrapping_rem(b))),
++                        "==" => Some(Bool(a == b)), "!=" => Some(Bool(a != b)), ">" => Some(Bool(a > b)), "<" => Some(Bool(a < b)), ">=" => Some(Bool(a >= b)), "<=" => Some(Bool(a <= b)), _ => None },
++                    (Char(a),Char(b)) => match op { "==" => Some(Bool(a == b)), "!=" => Some(Bool(a != b)), _ => None },
++                    (Bool(a),Bool(b)) => match op { "&&" | "&" => Some(Bool(a && b)), "||" | "|" => Some(Bool(a || b)), "==" => Some(Bool(a == b)), "!=" => Some(Bool(a != b)), _ => None },
++                    _ => None,
++                }
++            }
++            "ternary_expression" => {
++                let Bool(b) = self.constant(n.child_by_field_name("condition")?,next)? else {return None;};
++                self.constant(n.child_by_field_name(if b {"consequence"} else {"alternative"})?,next)
++            }
++            "method_invocation" => {
++                let name = self.text(n.child_by_field_name("name")?);
++                let Text(s) = self.constant(n.child_by_field_name("object")?,next)? else { return None; };
++                let args = arguments(n);
++                if name == "length" && args.is_empty() { return i32::try_from(s.len()).ok().map(Int); }
++                if name != "charAt" || args.len()!=1 {return None;}
++                let Int(i) = self.constant(args[0], next)? else {return None;};
++                s.as_bytes().get(usize::try_from(i).ok()?).map(|c| Char(*c as u16))
++            }
++            _ => None,
++        }
++    }
++
++    // Traditional colon-style switch groups. Only skip a group when the
++    // selector and all labels are known; model ordinary fall-through and break.
++    fn switch_group_reachable(&self, group: Node<'t>, switch: Node<'t>) -> Option<bool> {
++        let selected = self.constant(switch.child_by_field_name("condition")?,0)?;
++        if !matches!(selected, PreciseConst::Int(_) | PreciseConst::Char(_)) { return None; }
++        let body = switch.child_by_field_name("body")?;
++        let mut c = body.walk();
++        let groups: Vec<_> = body.named_children(&mut c).filter(|n| n.kind() != "line_comment" && n.kind() != "block_comment").collect();
++        if groups.iter().any(|g| g.kind() != "switch_block_statement_group") {return None;}
++        let mut start = None; let mut default = None; let mut stops = Vec::new();
++        for (i,g) in groups.iter().enumerate() {
++            let mut k=g.walk(); let nodes:Vec<_>=g.named_children(&mut k).filter(|n| n.kind() != "line_comment" && n.kind() != "block_comment").collect();
++            let mut labels=0;
++            for label in nodes.iter().filter(|n| n.kind()=="switch_label") {
++                labels+=1;
++                if self.text(*label).trim()=="default" { if default.replace(i).is_some(){return None;} continue; }
++                let mut lc=label.walk(); let values:Vec<_>=label.named_children(&mut lc).collect();
++                if values.len()!=1 {return None;}
++                let v=self.constant(values[0],0)?;
++                if std::mem::discriminant(&selected)!=std::mem::discriminant(&v) {return None;}
++                if v==selected { if start.replace(i).is_some(){return None;} }
++            }
++            if labels==0 {return None;}
++            // Never infer termination from a nested or labelled break.
++            stops.push(nodes.last().is_some_and(|n| matches!(n.kind(),"return_statement"|"throw_statement") || (n.kind()=="break_statement" && n.named_child_count()==0)));
++        }
++        let target=groups.iter().position(|g| *g==group)?;
++        let Some(begin)=start.or(default) else {return Some(false);};
++        Some(target>=begin && !(begin..target).any(|i| stops[i]))
++    }
++
++    fn reachable(&self, mut n: Node<'t>) -> bool {
++        if !self.precision_enabled() {return true;}
++        while let Some(p)=n.parent() {
++            match p.kind() {
++                "if_statement"|"ternary_expression" => {
++                    if let Some(PreciseConst::Bool(b))=p.child_by_field_name("condition").and_then(|c| self.constant(c,0)) {
++                        if p.child_by_field_name(if b {"alternative"} else {"consequence"})==Some(n) {return false;}
++                    }
++                }
++                "switch_block_statement_group" => {},
++                "switch_block" if n.kind()=="switch_block_statement_group" => {
++                    if let Some(sw)=p.parent() && matches!(sw.kind(),"switch_expression"|"switch_statement")
++                        && self.switch_group_reachable(n,sw)==Some(false) {return false;}
++                }
++                "method_declaration"|"constructor_declaration"|"lambda_expression" => break,
++                _=>{},
++            }
++            n=p;
++        }
++        true
++    }
++
++    // An exact element from a fresh, non-escaped local JDK collection. Every
++    // earlier reference must be a modeled standalone mutation or a read.
++    // No aliases, unknown calls, conditional mutations or loop iterations.
++    fn collection_element(&self, call: Node<'t>) -> Option<Node<'t>> {
++        if self.text(call.child_by_field_name("name")?)!="get" {return None;}
++        let object=call.child_by_field_name("object")?; let d=self.decl_of(object)?;
++        if !self.local_decl(d) {return None;}
++        let declaration=self.m.decls[d].declarator?;
++        let init=declaration.child_by_field_name("value")?;
++        let stmt=declaration.parent()?;
++        if !self.dominates(stmt,call) {return None;}
++        if init.kind()!="object_creation_expression" || !arguments(init).is_empty() {return None;}
++        let ty=type_name(init.child_by_field_name("type")?,self.src);
++        let simple=last_name(&ty);
++        let list=matches!(simple,"ArrayList"|"LinkedList");
++        if !list && !matches!(simple,"HashMap"|"LinkedHashMap") {return None;}
++        // Require a qualified JDK type or its explicit java.util import. No
++        // user-defined class with an identical simple name is trusted.
++        let type_node=init.child_by_field_name("type")?;
++        let written=self.text(type_node).split('<').next()?.trim();
++        let qualified=format!("java.util.{simple}");
++        if written!=qualified {
++            if written!=simple {return None;}
++            let root=self.m.root?;let mut c=root.walk();
++            if !root.named_children(&mut c).any(|n| n.kind()=="import_declaration" && self.text(n).split_whitespace().collect::<Vec<_>>().join(" ")==format!("import {qualified};")) {return None;}
++        }
++        let block=declaration.parent()?.parent()?;
++        if block.kind()!="block" || !inside(call,block) || self.in_loop(call) {return None;}
++        let mut refs:Vec<_>=self.m.refs.iter().filter(|r|r.decl==Some(d) && r.node.start_byte()>=init.end_byte() && r.node.start_byte()<object.start_byte()).collect();
++        refs.sort_by_key(|r|r.node.start_byte());
++        if refs.len()>128 {return None;}
++        let mut elements=Vec::new(); let mut mapping=HashMap::<String,Node<'t>>::new();
++        for r in refs {
++            let n=r.node;let invocation=n.parent()?;
++            if invocation.kind()!="method_invocation" || invocation.child_by_field_name("object")!=Some(n) {return None;}
++            let name=self.text(invocation.child_by_field_name("name")?);let a=arguments(invocation);
++            if name=="get" && a.len()==1 {continue;}
++            let stmt=invocation.parent()?;
++            if stmt.kind()!="expression_statement" || stmt.parent()!=Some(block) || !self.dominates(stmt,call) {return None;}
++            if list {
++                match (name,a.as_slice()) {
++                    ("add",[v])=>elements.push(*v),
++                    ("remove",[idx])=>{let PreciseConst::Int(i)=self.constant(*idx,0)? else {return None;};let i=usize::try_from(i).ok()?;if i>=elements.len(){return None;}elements.remove(i);},
++                    ("set",[idx,v])=>{let PreciseConst::Int(i)=self.constant(*idx,0)? else {return None;};*elements.get_mut(usize::try_from(i).ok()?)?=*v;},
++                    ("clear",[])=>elements.clear(),_=>return None,
++                }
++            } else {
++                match (name,a.as_slice()) {
++                    ("put",[key,v])=>{let PreciseConst::Text(k)=self.constant(*key,0)? else{return None;};mapping.insert(k,*v);},
++                    ("remove",[key])=>{let PreciseConst::Text(k)=self.constant(*key,0)? else{return None;};mapping.remove(&k);},
++                    ("clear",[])=>mapping.clear(),_=>return None,
++                }
++            }
++        }
++        let args=arguments(call); if args.len()!=1 {return None;}
++        if list {let PreciseConst::Int(i)=self.constant(args[0],0)? else{return None;};elements.get(usize::try_from(i).ok()?).copied()}
++        else {let PreciseConst::Text(k)=self.constant(args[0],0)? else{return None;};mapping.get(&k).copied()}
++    }
++
++    fn proven_clean(&self, n: Node<'t>, depth: u32) -> bool {
++        if depth>16 || !self.precision_step() {return false;}
++        let n=unwrap(n);let next=depth+1;
++        match n.kind() {
++            "string_literal"|"character_literal"|"decimal_integer_literal"|"true"|"false"|"null_literal"=>true,
++            "identifier"=>self.decl_of(n).and_then(|d|self.reaching_assignment(d,n)).is_some_and(|v|self.proven_clean(v,next)),
++            "cast_expression"=>n.child_by_field_name("value").is_some_and(|v|self.proven_clean(v,next)),
++            "binary_expression"=>n.child_by_field_name("operator").is_some_and(|o|self.text(o)=="+")
++                && ["left","right"].iter().all(|f|n.child_by_field_name(f).is_some_and(|v|self.proven_clean(v,next))),
++            "array_access"=>self.array_element(n).is_some_and(|v|self.proven_clean(v,next)),
++            "ternary_expression"=> match n.child_by_field_name("condition").and_then(|c|self.constant(c,0)) {
++                Some(PreciseConst::Bool(b))=>n.child_by_field_name(if b {"consequence"}else{"alternative"}).is_some_and(|v|self.proven_clean(v,next)),
++                _=>["consequence","alternative"].iter().all(|f|n.child_by_field_name(f).is_some_and(|v|self.proven_clean(v,next))),
++            },
++            "method_invocation"=>self.collection_element(n).is_some_and(|v|self.proven_clean(v,next)),
++            _=>false,
++        }
++    }
++
++    // Fresh local array, read-only uses only. A possible write or escape
++    // defeats the proof, retaining the aggregate path.
++    fn array_element(&self,n:Node<'t>)->Option<Node<'t>> {
++        let a=n.child_by_field_name("array")?;let d=self.decl_of(a)?;
++        if !self.local_decl(d) {return None;}
++        let dec=self.m.decls[d].declarator?;let init=dec.child_by_field_name("value")?;
++        if !self.dominates(dec.parent()?,n) {return None;}
++        let init=if init.kind()=="array_creation_expression" {init.child_by_field_name("value")?}else{init};
++        if init.kind()!="array_initializer" {return None;}
++        for r in self.m.refs.iter().filter(|r|r.decl==Some(d) && r.node.start_byte()>=dec.end_byte() && r.node.start_byte()<a.start_byte()) {
++            let p=r.node.parent()?;
++            if p.kind()!="array_access" || p.child_by_field_name("array")!=Some(r.node) {return None;}
++            // Do not assume a prior element access cannot mutate the array or
++            // escape a nested array; only direct read into a local declaration.
++            let parent=p.parent()?;
++            if parent.kind()!="variable_declarator" || parent.child_by_field_name("value")!=Some(p) {return None;}
++        }
++        let PreciseConst::Int(i)=self.constant(n.child_by_field_name("index")?,0)? else {return None;};
++        let mut c=init.walk(); let values:Vec<_>=init.named_children(&mut c).filter(|n|!matches!(n.kind(),"line_comment"|"block_comment")).collect();
++        values.get(usize::try_from(i).ok()?).copied()
++    }
++
++    // Narrow path-segment allow-list guard: an exact rejecting early return,
++    // followed by a use of the same, unchanged String. Other validations are
++    // not global sanitizers (normalization alone is not containment).
++    fn path_guard(&self, n:Node<'t>, d:DeclId)->bool {
++        if self.kind!=SinkKind::Path || self.in_loop(n) {return false;}
++        if self.m.decls[d].ty.is_none_or(|t|type_name(t,self.src)!="String") {return false;}
++        for &call in &self.calls {
++            if call.start_byte()>=n.start_byte() || self.text(call.child_by_field_name("name").unwrap_or(call))!="matches" {continue;}
++            if call.child_by_field_name("object").and_then(|o|self.decl_of(o))!=Some(d) {continue;}
++            let args=arguments(call);
++            if args.len()!=1 || !matches!(self.text(args[0]),"\"[a-z]+\""|"\"[A-Za-z]+\""|"\"[A-Za-z0-9_-]+\"") {continue;}
++            let mut x=call;
++            while let Some(p)=x.parent() {if p.kind()=="parenthesized_expression" {x=p;}else{break;}}
++            let Some(neg)=x.parent() else {continue;};
++            if neg.kind()!="unary_expression" || neg.child_by_field_name("operand")!=Some(x)
++                || neg.child_by_field_name("operator").is_none_or(|o|self.text(o)!="!") {continue;}
++            x=neg;while let Some(p)=x.parent() {if p.kind()=="parenthesized_expression" {x=p;}else{break;}}
++            let Some(guard)=x.parent() else {continue;};
++            if guard.kind()!="if_statement" || guard.child_by_field_name("condition")!=Some(x)
++                || guard.child_by_field_name("alternative").is_some() || guard.parent().is_none_or(|p|p.kind()!="block") || !self.dominates(guard,n) {continue;}
++            let Some(mut exit)=guard.child_by_field_name("consequence") else {continue;};
++            if exit.kind()=="block" {let mut c=exit.walk();let kids:Vec<_>=exit.named_children(&mut c).filter(|n|!matches!(n.kind(),"line_comment"|"block_comment")).collect();if kids.len()!=1 {continue;}exit=kids[0];}
++            if exit.kind()!="return_statement" {continue;}
++            if self.writes.iter().any(|w|w.target==d && w.target_node.start_byte()>=guard.end_byte() && w.target_node.start_byte()<n.start_byte()) {continue;}
++            if self.m.refs.iter().any(|r|r.decl==Some(d)&&r.write&&r.node.start_byte()>=guard.end_byte()&&r.node.start_byte()<n.start_byte()) {continue;}
++            return true;
++        }
++        false
++    }
++
++    // Keep distinct candidate project returns in concatenations and supported
++    // wrappers. The original best() keeps only one speculative path, which
++    // can mask a real cross-file return behind an unrelated library return.
++    fn alternatives(&self,n:Node<'t>,state:&HashMap<DeclId,Path<'t>>,depth:u32,out:&mut Vec<Path<'t>>) {
++        if depth>12 || out.len()>=16 || !self.precision_step() {return;}
++        if self.proven_clean(n,0) || self.decl_of(unwrap(n)).is_some_and(|d|self.path_guard(unwrap(n),d)) {return;}
++        let n=unwrap(n);let next=depth+1;
++        if let Some(p)=self.taint(n,state,0) {
++            if !out.iter().any(|old|old.first().map(|s|s.node.id())==p.first().map(|s|s.node.id())) {out.push(p);}
++        }
++        match n.kind() {
++            "identifier" => {
++                if let Some(v)=self.decl_of(n).and_then(|d|self.reaching_assignment(d,n)) {
++                    let mut paths=Vec::new();self.alternatives(v,state,next,&mut paths);
++                    for mut p in paths {
++                        if out.len()>=16 {break;}
++                        if !out.iter().any(|old|old.first().map(|s|s.node.id())==p.first().map(|s|s.node.id())) {
++                            p.push(Step{node:n,message:format!("read from `{}`",self.text(n))});out.push(p);
++                        }
++                    }
++                }
++            }
++            "binary_expression" if n.child_by_field_name("operator").is_some_and(|o|self.text(o)=="+")=> {
++                for f in ["left","right"] {if let Some(v)=n.child_by_field_name(f){self.alternatives(v,state,next,out);}}
++            }
++            "ternary_expression" => {
++                let branch=n.child_by_field_name("condition").and_then(|c|self.constant(c,0));
++                for (f,b) in [("consequence",true),("alternative",false)] {if branch!=Some(PreciseConst::Bool(!b)) && let Some(v)=n.child_by_field_name(f) {self.alternatives(v,state,next,out);}}
++            }
++            "object_creation_expression" if n.child_by_field_name("type").is_some_and(|t|PROPAGATING_NEW.contains(&last_name(self.text(t))))=> {
++                for v in arguments(n){self.alternatives(v,state,next,out);}
++            }
++            "array_initializer"=>{let mut c=n.walk();for v in n.named_children(&mut c){self.alternatives(v,state,next,out);}}
++            "array_creation_expression"=>{if let Some(v)=n.child_by_field_name("value"){self.alternatives(v,state,next,out);}}
++            _=>{},
++        }
++    }
++
+     // ------------------------------------------------------------ the fixed point
+ 
+     /// The variables that hold a request's value, each with its path, or
+@@ -1028,7 +1399,8 @@
+         match n.kind() {
+             "identifier" => {
+                 let d = self.decl_of(n)?;
+-                if self.checked.contains(&d) {
++                if self.checked.contains(&d) || (self.precision_enabled()
++                    && (self.proven_clean(n, 0) || self.path_guard(n,d))) {
+                     return None;
+                 }
+                 state.get(&d).cloned()
+@@ -1041,7 +1413,12 @@
+                 }
+                 self.taint(n.child_by_field_name("value")?, state, next)
+             }
+-            "ternary_expression" => self.either(n, &["consequence", "alternative"], state, next),
++            "ternary_expression" => {
++                if self.precision_enabled() && let Some(PreciseConst::Bool(b)) = n.child_by_field_name("condition").and_then(|c| self.constant(c,0)) {
++                    return self.taint(n.child_by_field_name(if b {"consequence"} else {"alternative"})?,state,next);
++                }
++                self.either(n, &["consequence", "alternative"], state, next)
++            },
+             "binary_expression" => {
+                 if self.text(n.child_by_field_name("operator")?) != "+" {
+                     return None;
+@@ -1049,7 +1426,13 @@
+                 self.either(n, &["left", "right"], state, next)
+             }
+             "assignment_expression" => self.taint(n.child_by_field_name("right")?, state, next),
+-            "array_access" => self.taint(n.child_by_field_name("array")?, state, next),
++            "array_access" => {
++                if self.precision_enabled() && let Some(v)=self.array_element(n) {
++                    if self.proven_clean(v,0) {return None;}
++                    if let Some(path)=self.taint(v,state,next) {return Some(path);}
++                }
++                self.taint(n.child_by_field_name("array")?, state, next)
++            },
+             "array_creation_expression" => self.taint(n.child_by_field_name("value")?, state, next),
+             "array_initializer" => {
+                 let mut c = n.walk();
+@@ -1125,6 +1508,10 @@
+         depth: u32,
+     ) -> Option<Path<'t>> {
+         let name = self.text(call.child_by_field_name("name")?);
++        if self.precision_enabled() && let Some(v)=self.collection_element(call) {
++            if self.proven_clean(v,0) {return None;}
++            if let Some(path)=self.taint(v,state,depth) {return Some(path);}
++        }
+         let object = call.child_by_field_name("object");
+         if let Some(o) = object
+             && let Some(path) = self.request_value(call, o, name)
+@@ -1672,7 +2059,7 @@
+             let Some((name, args)) = self.sink_call(call) else {
+                 continue;
+             };
+-            if let Some(mut path) = best(args.into_iter().map(|a| self.taint(a, state, 0))) {
++            if let Some(mut path) = best(args.iter().copied().map(|a| self.taint(a, state, 0))) {
+                 path.push(Step {
+                     node: call,
+                     message: format!("passed to `{name}`"),
+@@ -1684,6 +2071,14 @@
+                         sink: call,
+                         steps: cap(path),
+                     });
++                }
++            }
++            if self.precision_enabled() {
++                let mut candidates=Vec::new();
++                for &a in &args {self.alternatives(a,state,0,&mut candidates);}
++                for mut path in candidates.into_iter().filter(|p|from_call(p)) {
++                    path.push(Step{node:call,message:format!("passed to `{name}`")});
++                    self.record_return(call,path,state);
+                 }
+             }
+         }
+@@ -2278,6 +2673,89 @@
+     }
+ 
+     #[test]
++    fn quilons_precision_constants_and_branches() {
++        let rule="java/sql-injection";
++        for (body,expected) in [
++            ("String p=request.getParameter(\"q\"); int n=100; String q=(7*18)+n>200 ? \"SELECT 1\" : p; stmt.executeQuery(q);",false),
++            ("String p=request.getParameter(\"q\"); int n=10; String q=(7*18)+n>200 ? \"SELECT 1\" : p; stmt.executeQuery(q);",true),
++            ("String p=request.getParameter(\"q\"); int n=10; String q; if(n>0) q=\"SELECT 1\"; else q=p; stmt.executeQuery(q);",false),
++            ("String p=request.getParameter(\"q\"); String q; if(unknown()) q=\"SELECT 1\"; else q=p; stmt.executeQuery(q);",true),
++            ("String p=request.getParameter(\"q\"); if(false) stmt.executeQuery(p);",false),
++            ("String p=request.getParameter(\"q\"); int n=2147483647; String q=n+1<0?p:\"SELECT 1\"; stmt.executeQuery(q);",true),
++            ("String p=request.getParameter(\"q\"); int n=0; if(unknown()) n=1; String q=n==0?\"SELECT 1\":p; stmt.executeQuery(q);",true),
++        ] {assert_eq!(!flagged(rule,&servlet(body)).is_empty(),expected,"{body}");}
++    }
++
++    #[test]
++    fn quilons_precision_switch_and_fallthrough() {
++        let rule="java/sql-injection";
++        for (body,expected) in [
++            ("String p=request.getParameter(\"q\"); String guess=\"ABC\"; char x=guess.charAt(1); String q; switch(x){case 'A':q=p;break;case 'B':q=\"SELECT 1\";break;default:q=p;} stmt.executeQuery(q);",false),
++            ("String p=request.getParameter(\"q\"); String guess=\"ABC\"; char x=guess.charAt(2); String q; switch(x){case 'A':q=\"SELECT 1\";break;case 'B':case 'C':q=p;break;default:q=\"SELECT 1\";} stmt.executeQuery(q);",true),
++            ("String p=request.getParameter(\"q\"); int x=1; String q=\"SELECT 1\"; switch(x){case 1:q=\"SELECT 2\";case 2:q=p;break;default:q=\"SELECT 3\";} stmt.executeQuery(q);",true),
++        ] {assert_eq!(!flagged(rule,&servlet(body)).is_empty(),expected,"{body}");}
++    }
++
++    #[test]
++    fn quilons_precision_overwrites() {
++        let rule="java/sql-injection";
++        for (body,expected) in [
++            ("String q=request.getParameter(\"q\"); q=\"SELECT 1\"; stmt.executeQuery(q);",false),
++            ("String q=\"SELECT 1\"; q=request.getParameter(\"q\"); stmt.executeQuery(q);",true),
++            ("String q=request.getParameter(\"q\"); if(unknown()) q=\"SELECT 1\"; stmt.executeQuery(q);",true),
++            ("String q=request.getParameter(\"q\"); stmt.executeQuery(q); q=\"SELECT 1\";",true),
++            ("String q=request.getParameter(\"q\"); q+=\" more\"; stmt.executeQuery(q);",true),
++        ] {assert_eq!(!flagged(rule,&servlet(body)).is_empty(),expected,"{body}");}
++    }
++
++    #[test]
++    fn quilons_precision_collections() {
++        let rule="java/sql-injection";
++        for (body,expected) in [
++            ("String p=request.getParameter(\"q\"); java.util.List<String> a=new java.util.ArrayList<String>(); a.add(\"safe\"); a.add(p); a.add(\"safe\"); a.remove(0); stmt.executeQuery(a.get(1));",false),
++            ("String p=request.getParameter(\"q\"); java.util.List<String> a=new java.util.ArrayList<String>(); a.add(\"safe\"); a.add(p); a.add(\"safe\"); a.remove(0); stmt.executeQuery(a.get(0));",true),
++            ("String p=request.getParameter(\"q\"); java.util.HashMap<String,String> a=new java.util.HashMap<String,String>(); a.put(\"a\",p); a.put(\"a\",\"safe\"); stmt.executeQuery(a.get(\"a\"));",false),
++            ("String p=request.getParameter(\"q\"); java.util.HashMap<String,String> a=new java.util.HashMap<String,String>(); a.put(\"a\",\"safe\"); a.put(\"a\",p); stmt.executeQuery(a.get(\"a\"));",true),
++            ("String p=request.getParameter(\"q\"); java.util.List<String> a=new java.util.ArrayList<String>(); a.add(\"safe\"); a.add(p); mutate(a); stmt.executeQuery(a.get(0));",true),
++            ("String p=request.getParameter(\"q\"); java.util.List<String> a=new java.util.ArrayList<String>(); a.add(\"safe\"); a.add(p); if(unknown()) a.remove(0); stmt.executeQuery(a.get(0));",true),
++        ] {assert_eq!(!flagged(rule,&servlet(body)).is_empty(),expected,"{body}");}
++    }
++
++    #[test]
++    fn quilons_precision_guards() {
++        let rule="java/path-injection";
++        for (body,expected) in [
++            ("String p=request.getParameter(\"q\"); if(!p.matches(\"[a-z]+\")){return;} new FileInputStream(p);",false),
++            ("String p=request.getParameter(\"q\"); p.matches(\"[a-z]+\"); new FileInputStream(p);",true),
++            ("String p=request.getParameter(\"q\"); if(!p.matches(\"[a-z]+\")){return;} p=request.getParameter(\"other\"); new FileInputStream(p);",true),
++            ("String p=request.getParameter(\"q\"); if(!p.matches(\".*\")){return;} new FileInputStream(p);",true),
++        ] {assert_eq!(!flagged(rule,&servlet(body)).is_empty(),expected,"{body}");}
++    }
++
++    #[test]
++    fn quilons_precision_array_read() {
++        let rule="java/sql-injection";
++        let safe=servlet("String p=request.getParameter(\"q\"); String[] a={p,\"SELECT 1\"}; stmt.executeQuery(a[1]);");
++        let bad=servlet("String p=request.getParameter(\"q\"); String[] a={p,\"SELECT 1\"}; stmt.executeQuery(a[0]);");
++        assert!(flagged(rule,&safe).is_empty());
++        assert!(!flagged(rule,&bad).is_empty());
++    }
++
++    #[test]
++    fn quilons_precision_distinct_external_returns() {
++        let entry="package p; class Entry { void f(HttpServletRequest request) throws Exception { String prefix=p.Prefix.value(); String value=p.Transform.value(request.getParameter(\"q\")); stmt.executeQuery(prefix+value); } }";
++        let prefix="package p; class Prefix { static String value() { return \"SELECT \"; } }";
++        let bad="package p; class Transform { static String value(String v) { return v.trim(); } }";
++        let good="package p; class Transform { static String value(String v) { return \"1\"; } }";
++        // Instance receivers avoid relying on Patch A's qualified-static
++        // resolver when running the standalone Patch B regression.
++        let entry=entry.replace("p.Prefix.value()","new Prefix().value()").replace("p.Transform.value(","new Transform().value(");
++        let prefix=prefix.replace("static String","String");let bad=bad.replace("static String","String");let good=good.replace("static String","String");
++        assert!(project(&[("Entry.java",&entry),("Prefix.java",&prefix),("Transform.java",&bad)]).iter().any(|i|i.rule=="java/sql-injection"));
++        assert!(project(&[("Entry.java",&entry),("Prefix.java",&prefix),("Transform.java",&good)]).iter().all(|i|i.rule!="java/sql-injection"));
++    }
++
++    #[test]
+     fn each_kind_of_sink() {
+         let cases = [
+             (

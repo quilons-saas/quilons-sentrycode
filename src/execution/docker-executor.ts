@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { GOSEC_WORKER } from './gosec-worker.js';
 import { ESLINT_WORKER } from './eslint-worker.js';
+import { SONDA_WORKER } from './sonda-worker.js';
 import { CLANG_WORKER } from './clang-worker.js';
 import { TRIVY_WORKER } from './trivy-worker.js';
 import { randomUUID } from 'node:crypto';
@@ -139,6 +140,7 @@ export function dockerMountArgs(options: DockerExecutorOptions, includeLegacyTmp
 /** Only exact controlled worker identities receive their tested resource envelope. */
 export function workerResourceArgs(imageRef: string, options: DockerExecutorOptions): string[] {
   if (imageRef === TRIVY_WORKER.imageRef) return ['--cpus','2','--memory','2g','--pids-limit','128','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777'];
+  if (imageRef === SONDA_WORKER.imageRef) return ['--cpus','2','--memory','2g','--pids-limit','128','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777'];
   if (imageRef === CLANG_WORKER.imageRef) return ['--cpus','2','--memory','2g','--pids-limit','128','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777'];
   if (imageRef === ESLINT_WORKER.imageRef) return ['--cpus','2','--memory','2g','--pids-limit','128','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777'];
   if (imageRef === GOSEC_WORKER.imageRef) return ['--cpus','2','--memory','2g','--pids-limit','128','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=768m'];
@@ -149,6 +151,7 @@ export function workerResourceArgs(imageRef: string, options: DockerExecutorOpti
  * Only the exact ESLint profile may use this local manifest. Never pull a substitute. */
 export function workerImageArgs(imageRef: string): string[] {
   if (imageRef === TRIVY_WORKER.imageRef) return ['--pull','never',TRIVY_WORKER.imageRef];
+  if (imageRef === SONDA_WORKER.imageRef) return ['--pull','never',SONDA_WORKER.imageRef];
   if (imageRef === CLANG_WORKER.imageRef) return ['--pull','never',CLANG_WORKER.imageRef];
   return imageRef === ESLINT_WORKER.imageRef ? ['--pull','never',ESLINT_WORKER.imageRef] : [imageRef];
 }
@@ -183,6 +186,18 @@ export function clangContainerIdentityMatches(value: string): boolean {
   if (!match) return false;
   const manifest = `sha256:${CLANG_WORKER.imageDigest}`;
   const config = `sha256:${CLANG_WORKER.imageConfigDigest}`;
+  if (match[1] !== manifest && match[1] !== config) return false;
+  try {
+    const descriptor: unknown = JSON.parse(match[2]!);
+    return typeof descriptor === 'object' && descriptor !== null && 'digest' in descriptor && descriptor.digest === manifest;
+  } catch { return false; }
+}
+
+export function sondaContainerIdentityMatches(value: string): boolean {
+  const match = /^(\S+)\s+([\s\S]+)$/.exec(value.trim());
+  if (!match) return false;
+  const manifest = `sha256:${SONDA_WORKER.imageDigest}`;
+  const config = `sha256:${SONDA_WORKER.imageConfigDigest}`;
   if (match[1] !== manifest && match[1] !== config) return false;
   try {
     const descriptor: unknown = JSON.parse(match[2]!);
@@ -253,6 +268,9 @@ export class DockerWorkerExecutor {
     if (profile.manifest.id === CLANG_WORKER.profileId || profile.manifest.steps.some(step => step.imageRef === CLANG_WORKER.imageRef)) {
       if (profile.manifest.id !== CLANG_WORKER.profileId || profile.profileDigest !== CLANG_WORKER.profileDigest || profile.manifest.version !== CLANG_WORKER.profileVersion || profile.manifest.rulesIdentity !== CLANG_WORKER.rulesIdentity || profile.manifest.steps.length !== 1 || profile.manifest.steps[0]?.imageRef !== CLANG_WORKER.imageRef) throw new Error('Exact controlled Clang profile identity required');
     }
+    if (profile.manifest.id === SONDA_WORKER.profileId || profile.manifest.steps.some(step => step.imageRef === SONDA_WORKER.imageRef)) {
+      if (profile.manifest.id !== SONDA_WORKER.profileId || profile.profileDigest !== SONDA_WORKER.profileDigest || profile.manifest.version !== SONDA_WORKER.profileVersion || profile.manifest.rulesIdentity !== SONDA_WORKER.rulesIdentity || profile.manifest.steps.length !== 1 || profile.manifest.steps[0]?.imageRef !== SONDA_WORKER.imageRef) throw new Error('Exact controlled Sonda profile identity required');
+    }
     await prepareWorkerOutputDirectory(this.options.outputDirectory);
     const steps: RunnerStepIdentity[] = [];
     const events: RunnerEvent[] = [];
@@ -270,7 +288,7 @@ export class DockerWorkerExecutor {
         ...this.labels(runId, step.id),
         '--network', 'none', '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
         '--user', '65532:65532', ...workerResourceArgs(step.imageRef, this.options),
-        ...dockerMountArgs(this.options, step.imageRef !== GOSEC_WORKER.imageRef && step.imageRef !== ESLINT_WORKER.imageRef && step.imageRef !== TRIVY_WORKER.imageRef && step.imageRef !== CLANG_WORKER.imageRef),
+        ...dockerMountArgs(this.options, step.imageRef !== GOSEC_WORKER.imageRef && step.imageRef !== ESLINT_WORKER.imageRef && step.imageRef !== TRIVY_WORKER.imageRef && step.imageRef !== CLANG_WORKER.imageRef && step.imageRef !== SONDA_WORKER.imageRef),
         ...Object.entries(step.environment ?? {}).flatMap(([key, value]) => ['--env', `${key}=${value}`]),
         ...workerImageArgs(step.imageRef),
         ...step.args
@@ -308,6 +326,14 @@ export class DockerWorkerExecutor {
         const inspected = await runCommand(this.docker, ['inspect','--format','{{.Image}} {{json .ImageManifestDescriptor}}',containerId], 4096);
         if (inspected.code !== 0 || inspected.outputLimited || !clangContainerIdentityMatches(inspected.stdout)) {
           outcome = 'failed'; errorCode = 'SCANNER_LAUNCH_FAILED'; emit('SCANNER_LAUNCH_FAILED','Controlled Clang container image identity mismatch',step.id);
+          steps.push({stepId:step.id,imageRef:step.imageRef,imageDigest,exitCode:null,outcome});
+          await this.cleanupRun(runId); break;
+        }
+      }
+      if (step.imageRef === SONDA_WORKER.imageRef) {
+        const inspected = await runCommand(this.docker, ['inspect','--format','{{.Image}} {{json .ImageManifestDescriptor}}',containerId], 4096);
+        if (inspected.code !== 0 || inspected.outputLimited || !sondaContainerIdentityMatches(inspected.stdout)) {
+          outcome = 'failed'; errorCode = 'SCANNER_LAUNCH_FAILED'; emit('SCANNER_LAUNCH_FAILED','Controlled Sonda container image identity mismatch',step.id);
           steps.push({stepId:step.id,imageRef:step.imageRef,imageDigest,exitCode:null,outcome});
           await this.cleanupRun(runId); break;
         }

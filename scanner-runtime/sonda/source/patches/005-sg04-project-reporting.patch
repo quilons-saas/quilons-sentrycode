@@ -1,0 +1,353 @@
+--- a/crates/sonda-core/src/semantic/taint_project.rs
++++ b/crates/sonda-core/src/semantic/taint_project.rs
+@@ -19,6 +19,34 @@
+ 
+ /// The fact's kind, followed by the rule's id: `taint:js/sql-injection`.
+ pub(crate) const FACT_PREFIX: &str = "taint:";
++
++// Only the synchronous scanner project phase enables this collector. Outside
++// that scope (including workers and direct rule tests), recording is a no-op.
++thread_local! {
++    static PROJECT_LIMITS: std::cell::RefCell<Option<std::collections::BTreeSet<&'static str>>> = const { std::cell::RefCell::new(None) };
++}
++
++pub(crate) fn project_limit(reason: &'static str) {
++    PROJECT_LIMITS.with(|slot| {
++        if let Some(reasons) = slot.borrow_mut().as_mut() {
++            reasons.insert(reason);
++        }
++    });
++}
++
++/// Record only observed cutoffs, and restore the caller's scope on unwind.
++pub(crate) fn collect_project_limits(run: impl FnOnce()) -> Vec<String> {
++    struct Restore(Option<std::collections::BTreeSet<&'static str>>);
++    impl Drop for Restore {
++        fn drop(&mut self) {
++            PROJECT_LIMITS.with(|slot| { slot.replace(self.0.take()); });
++        }
++    }
++    let _restore = Restore(PROJECT_LIMITS.with(|slot| slot.replace(Some(Default::default()))));
++    run();
++    PROJECT_LIMITS.with(|slot| slot.borrow_mut().take().unwrap_or_default().into_iter()
++        .map(|reason| format!("project analysis incomplete: {reason}")).collect())
++}
+ 
+ /// How many files a path crosses through functions that pass a value on.
+ const MAX_HOPS: usize = 4;
+@@ -264,6 +292,8 @@
+                 found.extend(sinks_reached(&w, file, s));
+                 if w.hops + 1 < MAX_HOPS {
+                     work.extend(calls_onward(&w, file, s));
++                } else if s.to_call.iter().any(|c| c.p == w.arg) {
++                    project_limit("cross-file taint hop limit reached (4)");
+                 }
+             }
+         }
+@@ -532,6 +562,40 @@
+ #[cfg(test)]
+ mod tests {
+     use super::*;
++
++    #[test]
++    fn quilons_project_limit_scope_is_deduplicated_and_restored() {
++        project_limit("outside scope");
++        let warnings = collect_project_limits(|| {
++            project_limit("outer");
++            project_limit("outer");
++            let inner = collect_project_limits(|| project_limit("inner"));
++            assert_eq!(inner, vec!["project analysis incomplete: inner"]);
++            project_limit("second");
++        });
++        assert_eq!(warnings, vec!["project analysis incomplete: outer", "project analysis incomplete: second"]);
++        assert!(collect_project_limits(|| {}).is_empty());
++        let _ = std::panic::catch_unwind(|| collect_project_limits(|| {
++            project_limit("aborted");
++            panic!("scope test");
++        }));
++        assert!(collect_project_limits(|| {}).is_empty());
++    }
++
++    #[test]
++    fn quilons_project_hop_limit_reports_unexplored_call() {
++        let key = |n: usize| Key { export: format!("f{n}"), member: None };
++        let callee = |n: usize| Callee::Js { spec: format!("./f{n}"), name: Some(format!("f{n}")), member: None };
++        let names: Vec<_> = (0..6).map(|i| format!("f{i}.js")).collect();
++        let paths: Vec<_> = names.iter().map(String::as_str).collect();
++        let facts: Vec<_> = (0..6).map(|i| Some(FileFacts {
++            calls: if i == 0 { vec![Call { steps: vec![], callee: callee(1), arg: 0 }] } else { vec![] },
++            summaries: if i > 0 { vec![Summary { key: key(i), returns_sql: false, to_sink: vec![], to_return: vec![], returns_source: None, to_call: if i < 5 { vec![ParamCall { p: 0, steps: vec![], callee: callee(i+1), arg: 0 }] } else { vec![] } }] } else { vec![] },
++            returns: vec![],
++        })).collect();
++        let warnings = collect_project_limits(|| assert!(compose(&paths, &facts, None).is_empty()));
++        assert_eq!(warnings, vec!["project analysis incomplete: cross-file taint hop limit reached (4)"]);
++    }
+ 
+     fn paths() -> HashMap<String, usize> {
+         ["src/a.ts", "src/users.ts", "src/lib/index.js", "src/db.ts"]
+--- a/crates/sonda-core/src/scanner.rs
++++ b/crates/sonda-core/src/scanner.rs
+@@ -689,13 +689,15 @@
+     }
+ 
+     let package_issues_before: Vec<usize> = files.iter().map(|f| f.issues.len()).collect();
+-    analysis::java_package_rules(&mut files, rules);
+-    analysis::js_dependency_rules(&mut files, rules, manifests);
+-    analysis::taint_project_rules(&mut files, rules);
+-    analysis::java_script_execution_rules(&mut files,rules,scripts);
+-    analysis::cs_project_rules(&mut files, rules);
+-    analysis::java_project_rules(&mut files, rules);
+-    analysis::cpp_project_rules(&mut files, rules);
++    warnings.extend(crate::semantic::taint_project::collect_project_limits(|| {
++        analysis::java_package_rules(&mut files, rules);
++        analysis::js_dependency_rules(&mut files, rules, manifests);
++        analysis::taint_project_rules(&mut files, rules);
++        analysis::java_script_execution_rules(&mut files,rules,scripts);
++        analysis::cs_project_rules(&mut files, rules);
++        analysis::java_project_rules(&mut files, rules);
++        analysis::cpp_project_rules(&mut files, rules);
++    }));
+     for (f, before) in files.iter_mut().zip(package_issues_before) {
+         for issue in &mut f.issues[before..] {
+             issue.is_new = new_code.is_new(&f.path, issue.line);
+@@ -932,13 +934,13 @@
+         match read_listed(path,*id,limit) {
+             Ok(Some(bytes))=>{
+                 total=total.saturating_add(bytes.len());
+-                if total>8*1024*1024 {warnings.push("Java execution-context script byte limit reached; context incomplete".into());break;}
++                if total>8*1024*1024 {warnings.push("project analysis incomplete: Java execution-context script byte limit reached".into());break;}
+                 match String::from_utf8(bytes) {Ok(text)=>result.push((rel.clone(),text)),Err(_)=>warnings.push(format!("{rel}: execution context not UTF-8"))}
+             },
+             _=>warnings.push(format!("{rel}: execution context not read")),
+         }
+     }
+-    if candidates.len()>4096 {warnings.push("Java execution-context script count limit reached; context incomplete".into());}
++    if candidates.len()>4096 {warnings.push("project analysis incomplete: Java execution-context script count limit reached".into());}
+     result
+ }
+ 
+--- a/crates/sonda-core/src/analysis.rs
++++ b/crates/sonda-core/src/analysis.rs
+@@ -2618,15 +2618,21 @@
+     s.starts_with("echo ") && s[5..].chars().all(|c|c.is_ascii_alphanumeric()||matches!(c,' '|':'|'.'|'_'|'-'|'!'))
+ }
+ fn script_sink(path:&str,src:&str)->Option<ScriptSink> {
+-    if src.len()>256*1024 || !src.is_ascii() {return None;}
++    if src.len()>256*1024 || !src.is_ascii() {
++        env_tp::project_limit("Java script model input size or encoding unsupported");
++        return None;
++    }
+     let batch=path.ends_with(".bat")||path.ends_with(".cmd");
+     let mut lines=src.lines().enumerate();
+     if !batch {
+         let (_,head)=lines.next()?;
+-        if !matches!(head.trim_end(),"#!/bin/sh"|"#!/bin/bash"|"#!/usr/bin/env sh"|"#!/usr/bin/env bash") {return None;}
++        if !matches!(head.trim_end(),"#!/bin/sh"|"#!/bin/bash"|"#!/usr/bin/env sh"|"#!/usr/bin/env bash") {
++            env_tp::project_limit("Java script model interpreter unsupported");
++            return None;
++        }
+     }
+     let mut changed=std::collections::HashSet::new();
+-    for (i,line) in lines.take(512) {
++    for (i,line) in lines.by_ref().take(512) {
+         let s=line.trim();
+         if s.is_empty() || (!batch && s.starts_with('#') && !s.ends_with('\\')) {continue;}
+         if batch && (s.eq_ignore_ascii_case("@echo off")||s.eq_ignore_ascii_case("echo off")) {continue;}
+@@ -2644,16 +2650,33 @@
+                 }
+             }
+         }
++        env_tp::project_limit("Java script model statement or control flow unsupported");
+         return None;
+     }
++    if lines.next().is_some() {
++        env_tp::project_limit("Java script model line limit reached (512)");
++    }
+     None
++}
++#[cfg(test)]
++#[test]
++fn quilons_project_script_line_bound_is_reported() {
++    let source = format!("#!/bin/sh\n{}eval \"$INPUT\"\n", "# comment\n".repeat(513));
++    let warnings = env_tp::collect_project_limits(|| assert!(script_sink("test.sh", &source).is_none()));
++    assert_eq!(warnings, vec!["project analysis incomplete: Java script model line limit reached (512)"]);
++    let safe = env_tp::collect_project_limits(|| assert!(script_sink("test.sh", "#!/bin/sh\necho hello\n").is_none()));
++    assert!(safe.is_empty());
+ }
+ fn simple_script_path(s:&str)->bool {
+     !s.is_empty() && s.len()<=512 && s.split('/').all(|c|!c.is_empty()&&c!="."&&c!=".."&&c.bytes().all(|b|b.is_ascii_alphanumeric()||matches!(b,b'_'|b'-'|b'.')))
+         && (s.ends_with(".sh")||s.ends_with(".bat")||s.ends_with(".cmd"))
+ }
+ fn resolve_script_targets(at:usize,targets:&[ScriptTarget],data:&[Option<EnvFile>],index:&JavaTaintIndex,depth:usize,out:&mut Vec<(bool,String)>) {
+-    if depth>4 || out.len()>32 {return;}
++    if depth>4 || out.len()>32 {
++        env_tp::project_limit("Java script target resolution depth or output limit reached");
++        return;
++    }
++    if targets.len()>16 {env_tp::project_limit("Java script alternative target limit reached (16)");}
+     for target in targets.iter().take(16) {
+         match target {
+             ScriptTarget::Literal(s)=>{
+@@ -2666,7 +2689,10 @@
+                 let resolved=index.resolve(at,callee);
+                 // Ignore ambiguity; only a uniquely resolved source summary
+                 // can establish the script selected by a method.
+-                if resolved.len()!=1 {continue;}
++                if resolved.len()!=1 {
++                    env_tp::project_limit("Java script target helper unresolved or ambiguous");
++                    continue;
++                }
+                 let (i,key)=&resolved[0];
+                 if let Some(f)=data.get(*i).and_then(Option::as_ref) {
+                     if let Some((_,t))=f.methods.iter().find(|(k,_)|k==key) {resolve_script_targets(*i,t,data,index,depth+1,out);}
+@@ -2697,12 +2723,15 @@
+         let Some(site)=info.sites.iter().find(|s|s.at.l==f.sink.at.l&&s.at.c==f.sink.at.c) else {continue;};
+         if files[f.file].issues.iter().any(|i|i.rule==JAVA_COMMAND_RULE&&i.line==f.sink.at.l&&i.column==f.sink.at.c) {continue;}
+         let mut targets=Vec::new();resolve_script_targets(f.file,&site.targets,&data,&index,0,&mut targets);targets.sort();targets.dedup();
+-        if targets.len()>32 {continue;}
++        if targets.len()>32 {env_tp::project_limit("Java script resolved target limit reached (32)");continue;}
+         let mut chosen=None;
+         for (resource,target) in targets {
+             if !resource && !site.literal_allowed {continue;}
+             let matches:Vec<_>=scripts.iter().filter(|(p,_)|if resource {p==&target||p==&format!("src/main/resources/{target}")} else {p==&target}).collect();
+-            let [(path,text)]=matches.as_slice() else {continue;};
++            let [(path,text)]=matches.as_slice() else {
++                env_tp::project_limit("Java script source missing or ambiguous for resolved target");
++                continue;
++            };
+             let Some(sink)=script_sink(path,text) else {continue;};
+             if let Some(key)=&site.key {
+                 if !(if path.ends_with(".sh") {key==&sink.key} else {key.eq_ignore_ascii_case(&sink.key)}) {continue;}
+@@ -2870,7 +2899,9 @@
+                 f.facts
+                     .iter()
+                     .find(|(k, _)| *k == key)
+-                    .and_then(|(_, json)| serde_json::from_str(json).ok())
++                    .and_then(|(_, json)| serde_json::from_str(json).map_err(|_| {
++                        tp::project_limit("cross-file taint fact could not be decoded");
++                    }).ok())
+             })
+             .collect();
+         let paths: Vec<&str> = files.iter().map(|f| f.path.as_str()).collect();
+@@ -3442,6 +3473,8 @@
+             for p in self.parents.get(&c).into_iter().flatten() {
+                 if !lineage.contains(p) && lineage.len() < 16 {
+                     lineage.push(p.clone());
++                } else if !lineage.contains(p) {
++                    env_tp::project_limit("PHP lineage limit reached (16)");
+                 }
+             }
+             i += 1;
+@@ -3599,6 +3632,9 @@
+                 _ => break,
+             }
+         }
++        if self.index.superclass(up).is_some_and(|s| !out.contains(&s)) {
++            env_tp::project_limit("Java superclass traversal limit reached (16)");
++        }
+         let mut level = vec![id];
+         for _ in 0..MAX_JAVA_LEVELS {
+             let next: Vec<_> = level
+@@ -3611,6 +3647,9 @@
+             }
+             out.extend(next.iter().copied());
+             level = next;
++        }
++        if level.iter().flat_map(|t| self.below.get(t).into_iter().flatten()).any(|t| !out.contains(t)) {
++            env_tp::project_limit("Java subtype traversal limit reached (16)");
+         }
+         out
+     }
+--- a/crates/sonda-core/src/semantic/cs_index.rs
++++ b/crates/sonda-core/src/semantic/cs_index.rs
+@@ -1318,6 +1318,9 @@
+         let mut current = id;
+         while let Some(base) = self.base_class(current) {
+             if base == id || out.contains(&base) || out.len() > 32 {
++                if base != id && !out.contains(&base) && out.len() > 32 {
++                    super::taint_project::project_limit("C# ancestor traversal limit reached");
++                }
+                 break;
+             }
+             out.push(base);
+@@ -1401,6 +1404,9 @@
+         let mut unknown = false;
+         while let Some(t) = todo.pop() {
+             if seen.contains(&t) || seen.len() > 64 {
++                if !seen.contains(&t) && seen.len() > 64 {
++                    super::taint_project::project_limit("C# interface traversal limit reached");
++                }
+                 continue;
+             }
+             seen.push(t);
+@@ -1452,3 +1458,51 @@
+     "System.Threading",
+     "System.Threading.Tasks",
+ ];
++
++#[cfg(test)]
++mod reporting_tests {
++    use super::*;
++    use crate::semantic::taint_project::collect_project_limits;
++
++    fn chain(kind: &str, count: usize) -> FileIndex {
++        FileIndex {
++            types: (0..count).map(|i| TypeDecl {
++                name: format!("T{i}"), arity: 0, namespace: "Probe".into(),
++                outer: vec![], kind: kind.into(), modifiers: vec![], attributes: vec![],
++                bases: if i + 1 < count { vec![TypeRef::parse(&format!("T{}", i + 1)).unwrap()] } else { vec![] },
++                members: vec![], span: Span::default(), lines: (1, 1),
++            }).collect(),
++            ..FileIndex::default()
++        }
++    }
++
++    #[test]
++    fn ancestor_bound_reports_only_truncated_chains() {
++        for (count, expected) in [(34, false), (35, true)] {
++            let file = chain("class", count);
++            let index = ProjectIndex::new(vec![&file]);
++            let id = index.type_named("Probe.T0`0").unwrap();
++            let warnings = collect_project_limits(|| assert_eq!(index.ancestors(id).len(), 33));
++            if expected {
++                assert_eq!(warnings, vec!["project analysis incomplete: C# ancestor traversal limit reached"]);
++            } else {
++                assert!(warnings.is_empty());
++            }
++        }
++    }
++
++    #[test]
++    fn interface_bound_reports_only_truncated_chains() {
++        for (count, expected) in [(65, false), (66, true)] {
++            let file = chain("interface", count);
++            let index = ProjectIndex::new(vec![&file]);
++            let id = index.type_named("Probe.T0`0").unwrap();
++            let warnings = collect_project_limits(|| assert_eq!(index.implements(id, "System.IDisposable"), Some(false)));
++            if expected {
++                assert_eq!(warnings, vec!["project analysis incomplete: C# interface traversal limit reached"]);
++            } else {
++                assert!(warnings.is_empty());
++            }
++        }
++    }
++}
+--- a/crates/sonda-core/src/semantic/cpp_index.rs
++++ b/crates/sonda-core/src/semantic/cpp_index.rs
+@@ -636,10 +636,13 @@
+                 if let Some(b) = self.resolve(c, base)
+                     && b != id
+                     && !out.contains(&b)
+-                    && out.len() < 64
+                 {
+-                    out.push(b);
+-                    queue.insert(0, b);
++                    if out.len() < 64 {
++                        out.push(b);
++                        queue.insert(0, b);
++                    } else {
++                        super::taint_project::project_limit("C++ ancestor traversal limit reached (64)");
++                    }
+                 }
+             }
+         }

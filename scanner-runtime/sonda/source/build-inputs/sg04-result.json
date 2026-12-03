@@ -1,0 +1,20 @@
+{
+  "binarySHA256": "b7c7e2ba822cd2590d0c2c9ec3657befec8061c224d47ff803fd23a9f65eebbf",
+  "candidateArtifact": "C:\\Sajith\\GPTImplementation\\S03_SONDA_SG04_CLOSE_20261203_150229_7e2e2dc6\\retained-binary\\sonda",
+  "errors": [],
+  "image": "sha256:8d0e82abfdf9a38071e07cabc5afba4ddbe077631a80e4e742a760c38beadc33",
+  "productionEligible": false,
+  "sourceDirectory": "/work/sg04-reporting-20261203_150229_7e2e2dc6",
+  "status": "SG04_CLOSURE_PARTIAL_EVIDENCE_REVIEW_REQUIRED",
+  "steps": {
+    "exact-v7-findings": true,
+    "fixtures": true,
+    "juliet-csharp": true,
+    "juliet-java": true,
+    "linked-component-inventory": false,
+    "owasp": true,
+    "project-accounting": true
+  },
+  "v7BaselineSHA256": "17e9f6f9e6acbcc0de22f19023fbeebec85dca8b731056b17bd92a92a624ba92",
+  "volume": "quilons-sonda-sg01-20261202_190547_df076dea"
+}

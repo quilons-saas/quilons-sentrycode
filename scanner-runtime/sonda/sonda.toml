@@ -1,0 +1,3 @@
+# Fixed governed settings; all default rules and existing scan limits are retained.
+[scan]
+new_code = "none"

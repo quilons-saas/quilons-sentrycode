@@ -1,0 +1,38 @@
+{
+  "assets": [],
+  "id": "sonda",
+  "rulesIdentity": "sonda-0.4.1:b7c7e2ba822cd2590d0c2c9ec3657befec8061c224d47ff803fd23a9f65eebbf:0a2c079d4da23bd89eb9437d26282481c70c03cd7f899f5ce609700b99314511:d68b386cc39f4bb8f9e305536613bd8553ee0ca988264da1a951030adc5eafe0",
+  "schemaVersion": 1,
+  "steps": [
+    {
+      "acceptedExitCodes": [
+        0
+      ],
+      "args": [
+        "scan",
+        "/input",
+        "--config",
+        "/sonda.toml",
+        "--format",
+        "json",
+        "--output",
+        "/output/sonda-report.json",
+        "--no-gate",
+        "--no-baseline",
+        "--jobs",
+        "2",
+        "--new-code",
+        "none",
+        "--sandbox",
+        "require"
+      ],
+      "id": "sonda",
+      "imageRef": "quilons-controlled-sonda@sha256:ca9c7b718684dd16d3b2214c885799efedae5caa4a5ea823206ffcbcf8475efc",
+      "outputs": [
+        "sonda-report.json"
+      ],
+      "timeoutMs": 90000
+    }
+  ],
+  "version": "s03-controlled-sonda-0.4.1-sg04-r1"
+}

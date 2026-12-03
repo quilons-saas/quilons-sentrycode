@@ -1,0 +1,585 @@
+--- a/crates/sonda-core/src/analysis.rs
++++ b/crates/sonda-core/src/analysis.rs
+@@ -2535,6 +2535,9 @@
+             }
+             Find::Taint(find) => {
+                 let found = find(&model, bytes);
++                if lang==Lang::Java && a.rule.id==JAVA_COMMAND_RULE && !root.has_error() && expired(deadline).is_continue() {
++                    java_environment_facts(ctx,&model,bytes,taint_facts);
++                }
+                 taint_facts.extend(taint_fact(ctx, a.rule.id, &found.facts));
+                 for finding in found.findings {
+                     let msg = a.rule.message.to_string();
+@@ -2550,6 +2553,169 @@
+         }
+     }
+     false
++}
++
++// QUILONS SG03: facts from a separate environment-flow analysis. These facts
++// are never published as vulnerabilities without a source-backed script sink.
++const JAVA_ENV_FACT: &str = "quilons-java-exec-context-v1";
++const JAVA_ENV_TAINT: &str = "quilons-java-exec-taint-v1";
++const JAVA_COMMAND_RULE: &str = "java/command-injection";
++use semantic::java_taint::ScriptTarget;
++use semantic::taint_project as env_tp;
++
++#[derive(serde::Serialize, serde::Deserialize)]
++struct EnvLocal {
++    sink: env_tp::SinkFact,
++    steps: Vec<env_tp::StepFact>,
++}
++#[derive(serde::Serialize, serde::Deserialize)]
++struct EnvContext {
++    at: env_tp::StepFact,
++    targets: Vec<ScriptTarget>,
++    key: Option<String>,
++    literal_allowed: bool,
++}
++#[derive(serde::Serialize, serde::Deserialize)]
++struct EnvFile {
++    sites: Vec<EnvContext>,
++    methods: Vec<(semantic::taint::Key,Vec<ScriptTarget>)>,
++    locals: Vec<EnvLocal>,
++}
++fn env_step(ctx:&Ctx, node:Node, message:&str)->env_tp::StepFact {
++    let f=ctx.flow_step(node,message);
++    env_tp::StepFact{m:f.message,l:f.line,c:f.column,el:f.end_line,ec:f.end_column}
++}
++fn java_environment_facts(ctx:&Ctx,model:&semantic::Model,bytes:&[u8],out:&mut Vec<(String,String)>) {
++    let Some(env)=semantic::java_taint::find_environment(model,bytes) else {return;};
++    if let Some((_,data))=taint_fact(ctx,JAVA_COMMAND_RULE,&env.taint.facts) {out.push((JAVA_ENV_TAINT.to_string(),data));}
++    let locals=env.taint.findings.iter().map(|f|EnvLocal{
++        sink:env_tp::SinkFact{at:env_step(ctx,f.sink,""),fingerprint:project_fingerprint(ctx,JAVA_COMMAND_RULE,f.sink.start_position().row).to_string(),suppressed:Suppression::of(ctx.lines.text(f.sink.start_position().row)).covers(JAVA_COMMAND_RULE)},
++        steps:f.steps.iter().map(|s|env_step(ctx,s.node,&s.message)).collect(),
++    }).collect();
++    let sites=env.sites.iter().map(|s|EnvContext{at:env_step(ctx,s.call,""),targets:s.targets.clone(),key:s.key.clone(),literal_allowed:s.literal_allowed}).collect();
++    let record=EnvFile{sites,methods:env.methods,locals};
++    if let Ok(data)=serde_json::to_string(&record) {out.push((JAVA_ENV_FACT.to_string(),data));}
++}
++
++// A deliberately bounded script model, not a general shell parser. The
++// prefix must consist of statements proved not to change command execution
++// or the environment. Unknown control flow stops the analysis; never run it.
++#[derive(Clone, Debug, PartialEq, Eq)]
++struct ScriptSink { key:String, line:usize, end_column:usize }
++fn env_name(s:&str)->bool {
++    let mut b=s.bytes();b.next().is_some_and(|x|x==b'_'||x.is_ascii_alphabetic()) && b.all(|x|x==b'_'||x.is_ascii_alphanumeric())
++}
++fn shell_var(s:&str)->Option<&str> {
++    let s=s.strip_prefix('"').and_then(|v|v.strip_suffix('"')).unwrap_or(s);
++    let s=s.strip_prefix('$')?;
++    let s=s.strip_prefix('{').and_then(|v|v.strip_suffix('}')).unwrap_or(s);
++    env_name(s).then_some(s)
++}
++fn batch_var(s:&str)->Option<&str> {
++    let s=s.strip_prefix('%')?.strip_suffix('%')?;env_name(s).then_some(s)
++}
++fn safe_echo(s:&str)->bool {
++    s.starts_with("echo ") && s[5..].chars().all(|c|c.is_ascii_alphanumeric()||matches!(c,' '|':'|'.'|'_'|'-'|'!'))
++}
++fn script_sink(path:&str,src:&str)->Option<ScriptSink> {
++    if src.len()>256*1024 || !src.is_ascii() {return None;}
++    let batch=path.ends_with(".bat")||path.ends_with(".cmd");
++    let mut lines=src.lines().enumerate();
++    if !batch {
++        let (_,head)=lines.next()?;
++        if !matches!(head.trim_end(),"#!/bin/sh"|"#!/bin/bash"|"#!/usr/bin/env sh"|"#!/usr/bin/env bash") {return None;}
++    }
++    let mut changed=std::collections::HashSet::new();
++    for (i,line) in lines.take(512) {
++        let s=line.trim();
++        if s.is_empty() || (!batch && s.starts_with('#') && !s.ends_with('\\')) {continue;}
++        if batch && (s.eq_ignore_ascii_case("@echo off")||s.eq_ignore_ascii_case("echo off")) {continue;}
++        let key=if batch {batch_var(s)} else {s.strip_prefix("eval ").and_then(|x|shell_var(x.trim()))};
++        if let Some(key)=key {
++            if changed.contains(&key.to_ascii_uppercase()) {return None;}
++            return Some(ScriptSink{key:key.to_string(),line:i+1,end_column:line.chars().count()+1});
++        }
++        if safe_echo(s) {continue;}
++        if batch {
++            // Straight-line copy/assignment; remember the overwritten name.
++            if let Some((name,value))=s.strip_prefix("set ").and_then(|x|x.split_once('=')) {
++                if env_name(name) && (batch_var(value).is_some()||value.bytes().all(|b|b.is_ascii_alphanumeric()||b==b' ')) {
++                    changed.insert(name.to_ascii_uppercase());continue;
++                }
++            }
++        }
++        return None;
++    }
++    None
++}
++fn simple_script_path(s:&str)->bool {
++    !s.is_empty() && s.len()<=512 && s.split('/').all(|c|!c.is_empty()&&c!="."&&c!=".."&&c.bytes().all(|b|b.is_ascii_alphanumeric()||matches!(b,b'_'|b'-'|b'.')))
++        && (s.ends_with(".sh")||s.ends_with(".bat")||s.ends_with(".cmd"))
++}
++fn resolve_script_targets(at:usize,targets:&[ScriptTarget],data:&[Option<EnvFile>],index:&JavaTaintIndex,depth:usize,out:&mut Vec<(bool,String)>) {
++    if depth>4 || out.len()>32 {return;}
++    for target in targets.iter().take(16) {
++        match target {
++            ScriptTarget::Literal(s)=>{
++                let p=s.strip_prefix("./").unwrap_or(s);
++                // A bare executable name is a PATH lookup, not a local script.
++                if (s.starts_with("./")||p.contains('/'))&&simple_script_path(p) {out.push((false,p.to_string()));}
++            },
++            ScriptTarget::Resource(s) if simple_script_path(s)=>out.push((true,s.clone())),
++            ScriptTarget::Call(callee)=>{
++                let resolved=index.resolve(at,callee);
++                // Ignore ambiguity; only a uniquely resolved source summary
++                // can establish the script selected by a method.
++                if resolved.len()!=1 {continue;}
++                let (i,key)=&resolved[0];
++                if let Some(f)=data.get(*i).and_then(Option::as_ref) {
++                    if let Some((_,t))=f.methods.iter().find(|(k,_)|k==key) {resolve_script_targets(*i,t,data,index,depth+1,out);}
++                }
++            },
++            _=>{},
++        }
++    }
++}
++/// Join environment taint with actual script text collected by the existing
++/// repository walk. This pass only adds source-backed command findings; it
++/// cannot remove or reclassify any existing issue.
++pub(crate) fn java_script_execution_rules(files:&mut [FileAnalysis],rules:&RuleSet,scripts:&[(String,String)]) {
++    let Some(active)=rules.get(JAVA_COMMAND_RULE) else {return;};
++    if scripts.is_empty(){return;}
++    let data:Vec<Option<EnvFile>>=files.iter().map(|f|f.facts.iter().find(|(k,_)|k==JAVA_ENV_FACT).and_then(|(_,v)|serde_json::from_str(v).ok())).collect();
++    if !data.iter().flatten().any(|f|!f.sites.is_empty()) {return;}
++    let parsed=java_indexes(files);let index=JavaTaintIndex::new(&parsed);
++    let facts:Vec<Option<env_tp::FileFacts>>=files.iter().map(|f|f.facts.iter().find(|(k,_)|k==JAVA_ENV_TAINT).and_then(|(_,v)|serde_json::from_str(v).ok())).collect();
++    let paths:Vec<&str>=files.iter().map(|f|f.path.as_str()).collect();
++    let mut found=env_tp::compose(&paths,&facts,Some(&|at,callee|index.resolve(at,callee)));
++    for (i,f) in data.iter().enumerate().filter_map(|(i,f)|f.as_ref().map(|f|(i,f))) {
++        for local in &f.locals {if !local.sink.suppressed {found.push(env_tp::Found{file:i,sink:local.sink.clone(),steps:local.steps.iter().cloned().map(|s|(i,s)).collect()});}}
++    }
++    let mut issues=Vec::new();
++    for f in found {
++        let Some(info)=data.get(f.file).and_then(Option::as_ref) else {continue;};
++        let Some(site)=info.sites.iter().find(|s|s.at.l==f.sink.at.l&&s.at.c==f.sink.at.c) else {continue;};
++        if files[f.file].issues.iter().any(|i|i.rule==JAVA_COMMAND_RULE&&i.line==f.sink.at.l&&i.column==f.sink.at.c) {continue;}
++        let mut targets=Vec::new();resolve_script_targets(f.file,&site.targets,&data,&index,0,&mut targets);targets.sort();targets.dedup();
++        if targets.len()>32 {continue;}
++        let mut chosen=None;
++        for (resource,target) in targets {
++            if !resource && !site.literal_allowed {continue;}
++            let matches:Vec<_>=scripts.iter().filter(|(p,_)|if resource {p==&target||p==&format!("src/main/resources/{target}")} else {p==&target}).collect();
++            let [(path,text)]=matches.as_slice() else {continue;};
++            let Some(sink)=script_sink(path,text) else {continue;};
++            if let Some(key)=&site.key {
++                if !(if path.ends_with(".sh") {key==&sink.key} else {key.eq_ignore_ascii_case(&sink.key)}) {continue;}
++            }
++            chosen=Some((path.to_string(),sink));break;
++        }
++        let Some((path,sink))=chosen else {continue;};
++        let mut issue=project_taint_issue(files,active,&f);
++        issue.message=format!("Untrusted environment entry may supply `{}` to command execution in the invoked script.",sink.key);
++        issue.flow.push(crate::model::FlowStep{path:Some(path),message:format!("environment `{}` used as command text",sink.key),line:sink.line,column:1,end_line:sink.line,end_column:sink.end_column});
++        issues.push((f.file,issue));
++    }
++    for (i,issue) in issues {if !files[i].issues.iter().any(|x|x.rule==issue.rule&&x.line==issue.line&&x.column==issue.column) {files[i].issues.push(issue);}}
+ }
+ 
+ /// A taint rule's facts for the project pass (ADR-0027, T4), positions
+--- a/crates/sonda-core/src/scanner.rs
++++ b/crates/sonda-core/src/scanner.rs
+@@ -118,7 +118,9 @@
+             &detected
+         }
+     };
+-    let mut analysis = scan_files(opts, cfg, rules, found.files, found.warnings, &manifests)?;
++    let mut warnings=found.warnings;
++    let scripts=if rules.get("java/command-injection").is_some() && found.files.iter().any(|f|f.lang==Lang::Java) {read_script_context(&found.scripts,cfg,&mut warnings)} else {Vec::new()};
++    let mut analysis = scan_files(opts, cfg, rules, found.files, warnings, &manifests, &scripts)?;
+     if let Some((advisories, warnings)) = advisories {
+         let mut vulnerabilities = crate::advisories::check(&dependencies, &advisories);
+         // New: not already affecting the project at the new-code reference.
+@@ -616,6 +618,7 @@
+     mut paths: Vec<Candidate>,
+     mut warnings: Vec<String>,
+     manifests: &[(String, Vec<String>)],
++    scripts: &[(String,String)],
+ ) -> Result<ProjectAnalysis, Error> {
+     // Every later stage (analysis order, duplication's "first occurrence")
+     // relies on this sort.
+@@ -689,6 +692,7 @@
+     analysis::java_package_rules(&mut files, rules);
+     analysis::js_dependency_rules(&mut files, rules, manifests);
+     analysis::taint_project_rules(&mut files, rules);
++    analysis::java_script_execution_rules(&mut files,rules,scripts);
+     analysis::cs_project_rules(&mut files, rules);
+     analysis::java_project_rules(&mut files, rules);
+     analysis::cpp_project_rules(&mut files, rules);
+@@ -839,6 +843,7 @@
+ /// What the walk found.
+ struct Found {
+     files: Vec<Candidate>,
++    scripts: Vec<(PathBuf,String,Option<FileId>)>,
+     dependency_files: Vec<DependencyFile>,
+     warnings: Vec<String>,
+ }
+@@ -861,6 +866,7 @@
+         .build();
+ 
+     let mut files = Vec::new();
++    let mut scripts = Vec::new();
+     let mut dependency_files = Vec::new();
+     let mut warnings = Vec::new();
+     for entry in walker {
+@@ -880,7 +886,8 @@
+             .and_then(|n| n.to_str())
+             .and_then(deps::file_kind);
+         let lang = Lang::from_path(path);
+-        if lang.is_none() && dependency_kind.is_none() {
++        let script=path.extension().and_then(|e|e.to_str()).is_some_and(|e|matches!(e,"sh"|"bat"|"cmd"));
++        if lang.is_none() && dependency_kind.is_none() && !script {
+             continue;
+         }
+         let rel = relative(path, root);
+@@ -889,6 +896,7 @@
+             continue;
+         };
+         let id = file_id(&meta);
++        if script {scripts.push((path.to_path_buf(),rel.clone(),id));}
+         match (lang, dependency_kind) {
+             (Some(lang), _) => files.push(Candidate {
+                 path: path.to_path_buf(),
+@@ -906,11 +914,32 @@
+         }
+     }
+     dependency_files.sort_by(|a, b| a.rel.cmp(&b.rel));
++    scripts.sort_by(|a,b|a.1.cmp(&b.1));
+     Ok(Found {
+         files,
++        scripts,
+         dependency_files,
+         warnings,
+     })
++}
++
++// Read only regular files from the same ignore-aware walk, with the same
++// identity and bounded-read guard used for source files. No script is run.
++fn read_script_context(candidates:&[(PathBuf,String,Option<FileId>)],cfg:&Config,warnings:&mut Vec<String>)->Vec<(String,String)> {
++    let limit=cfg.scan.max_file_size_kb.saturating_mul(1024).min(256*1024);
++    let mut total=0usize;let mut result=Vec::new();
++    for (path,rel,id) in candidates.iter().take(4096) {
++        match read_listed(path,*id,limit) {
++            Ok(Some(bytes))=>{
++                total=total.saturating_add(bytes.len());
++                if total>8*1024*1024 {warnings.push("Java execution-context script byte limit reached; context incomplete".into());break;}
++                match String::from_utf8(bytes) {Ok(text)=>result.push((rel.clone(),text)),Err(_)=>warnings.push(format!("{rel}: execution context not UTF-8"))}
++            },
++            _=>warnings.push(format!("{rel}: execution context not read")),
++        }
++    }
++    if candidates.len()>4096 {warnings.push("Java execution-context script count limit reached; context incomplete".into());}
++    result
+ }
+ 
+ /// In a project with C++ sources, a `.h` header written in C++ (a class, a
+@@ -2049,7 +2078,7 @@
+             .build()
+             .unwrap();
+         let r = pool
+-            .install(|| scan_files(&opts, cfg, &rules, paths, walk_warnings, &[]))
++            .install(|| scan_files(&opts, cfg, &rules, paths, walk_warnings, &[], &[]))
+             .unwrap();
+         assert!(!r.duplication.blocks.is_empty() && r.warnings.len() >= 2);
+         let out = outcome(r, cfg);
+@@ -2201,7 +2230,7 @@
+             baseline: Default::default(),
+             cache: None,
+         };
+-        let r = scan_files(&opts, &cfg, &rules, paths, warnings, &[]).unwrap();
++        let r = scan_files(&opts, &cfg, &rules, paths, warnings, &[], &[]).unwrap();
+         assert!(r.files.is_empty(), "nothing outside the root was analyzed");
+         assert_eq!(r.warnings.len(), 3, "{:?}", r.warnings);
+         assert!(
+--- a/crates/sonda-core/src/semantic/java_taint.rs
++++ b/crates/sonda-core/src/semantic/java_taint.rs
+@@ -704,6 +704,29 @@
+     TaintResult { findings, facts }
+ }
+ 
++// SG03: separate environment-to-script facts, never ordinary command sinks.
++#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
++pub(crate) enum ScriptTarget { Literal(String), Resource(String), Call(Callee) }
++pub(crate) struct EnvSite<'t> { pub(crate) call: Node<'t>, pub(crate) entry: Node<'t>, pub(crate) targets: Vec<ScriptTarget>, pub(crate) key: Option<String>, pub(crate) literal_allowed: bool }
++pub(crate) struct EnvAnalysis<'t> { pub(crate) taint: TaintResult<'t>, pub(crate) sites: Vec<EnvSite<'t>>, pub(crate) methods: Vec<(Key,Vec<ScriptTarget>)> }
++pub(crate) fn find_environment<'t>(m: &Model<'t>, src: &[u8]) -> Option<EnvAnalysis<'t>> {
++    if !might_have_sinks(src,SinkKind::Command) && !might_pass_values(src) {return None;}
++    let mut cx=Cx::new(m,src,SinkKind::Command,m.root?)?;
++    if !cx.precision_enabled() {return None;}
++    cx.environment_only=true;
++    let sites:Vec<_>=cx.calls.iter().filter_map(|&n|cx.env_site(n)).collect();
++    cx.env_entries=sites.iter().map(|s|(s.call.id(),s.entry)).collect();
++    let methods=(0..m.functions.len()).filter_map(|j|{
++        let key=cx.method_key(j)?;let mut targets=Vec::new();
++        for &r in &cx.returns {if cx.method_ancestor(r)==Some(m.functions[j].node) {if let Some(v)=r.named_child(0) {targets.extend(cx.script_values(v,&[],0));}}if targets.len()>16{return None;}}
++        (!targets.is_empty()).then_some((key,targets))
++    }).collect();
++    let state=cx.run()?;
++    let findings=finish(cx.reached(&state));
++    let facts=Facts {summaries:cx.exported_summaries(),calls:cx.passed_to_other_files(&state),returns:cx.return_facts.take()};
++    Some(EnvAnalysis {taint:TaintResult{findings,facts},sites,methods})
++}
++
+ // ---------------------------------------------------------------- the file
+ 
+ #[derive(Clone, Debug, PartialEq, Eq)]
+@@ -713,6 +736,8 @@
+     m: &'a Model<'t>,
+     src: &'a [u8],
+     kind: SinkKind,
++    environment_only: bool,
++    env_entries: HashMap<usize,Node<'t>>,
+     by_node: HashMap<usize, DeclId>,
+     /// Variables that hold a request.
+     requests: HashSet<DeclId>,
+@@ -776,6 +801,8 @@
+             m,
+             src,
+             kind,
++            environment_only: false,
++            env_entries: HashMap::new(),
+             by_node: decl_index(m),
+             requests: HashSet::new(),
+             initial: HashMap::new(),
+@@ -2258,7 +2285,166 @@
+ 
+     /// The sink a call is, for this kind, and the arguments that take the
+     /// value.
++    // Type recognition for the JDK classes used by the bounded context model.
++    // Reject a same-named local class or explicit import of another class.
++    fn execution_jdk_type(&self,n:Node<'t>,qualified:&str)->bool {
++        let written=self.text(n);let short=last_name(qualified);
++        if written==qualified {return true;}
++        if written!=short {return false;}
++        let Some(root)=self.m.root else {return false;};
++        if self.m.classes.iter().any(|body|body.parent().and_then(|d|d.child_by_field_name("name")).is_some_and(|x|self.text(x)==short)) {return false;}
++        let mut cursor=root.walk();let mut imported=qualified.starts_with("java.lang.");
++        for n in root.named_children(&mut cursor).filter(|n|n.kind()=="import_declaration") {
++            let text=self.text(n).split_whitespace().collect::<Vec<_>>().join(" ");
++            if text==format!("import {qualified};") || text==format!("import {}.*;",qualified.rsplit_once('.').map_or("",|(p,_)|p)) {imported=true;}
++            else if text.ends_with(&format!(".{short};")) {return false;}
++        }
++        imported
++    }
++
++    // QUILONS SG03: model only an actual Runtime.exec environment array.
++    // Keep this separate from command-argument sinks; the project pass must
++    // establish the script and an environment-to-command sink before reporting.
++    fn env_site(&self, call: Node<'t>) -> Option<EnvSite<'t>> {
++        if call.kind() != "method_invocation" || self.text(call.child_by_field_name("name")?) != "exec" { return None; }
++        let object = unwrap(call.child_by_field_name("object")?);
++        let runtime = match object.kind() {
++            "identifier" => self.decl_of(object).and_then(|d| self.m.decls[d].ty).is_some_and(|t|self.execution_jdk_type(t,"java.lang.Runtime")),
++            "method_invocation" => object.child_by_field_name("name").is_some_and(|n| self.text(n)=="getRuntime")
++                && object.child_by_field_name("object").is_some_and(|n|self.decl_of(n).is_none() && self.execution_jdk_type(n,"java.lang.Runtime"))
++                && arguments(object).is_empty(),
++            _ => false,
++        };
++        if !runtime { return None; }
++        let args = arguments(call);
++        if !(2..=3).contains(&args.len()) { return None; }
++        let entry = self.single_array_entry(args[1])?;
++        let cmd = self.single_array_entry(args[0]).unwrap_or(args[0]);
++        let targets = self.script_values(cmd, &[], 0);
++        if targets.is_empty() { return None; }
++        let key = self.environment_key(entry, 0);
++        Some(EnvSite { call, entry, targets, key, literal_allowed: args.len()==2 })
++    }
++
++    // A fresh singleton array, with no possible mutation or alias before use.
++    fn single_array_entry(&self, n: Node<'t>) -> Option<Node<'t>> {
++        let mut a=unwrap(n);
++        if a.kind()=="identifier" {
++            let d=self.decl_of(a)?;
++            let init=self.reaching_assignment(d,a)?;
++            if self.m.refs.iter().any(|r| r.decl==Some(d) && r.node.start_byte()>init.end_byte() && r.node.start_byte()<a.start_byte()) {return None;}
++            a=unwrap(init);
++        }
++        if a.kind()=="array_creation_expression" {a=a.child_by_field_name("value")?;}
++        if a.kind()!="array_initializer" {return None;}
++        let mut cursor=a.walk();
++        let items:Vec<_>=a.named_children(&mut cursor).filter(|n|!matches!(n.kind(),"line_comment"|"block_comment")).collect();
++        match items.as_slice() {[one]=>Some(*one),_=>None}
++    }
++
++    fn literal_string(&self,n:Node<'t>)->Option<String> {
++        if n.kind()!="string_literal" {return None;}
++        let t=self.text(n);let s=t.strip_prefix('"')?.strip_suffix('"')?;
++        if s.contains('\\') || s.contains('"') || !s.is_ascii() || s.chars().any(char::is_control) {return None;}
++        Some(s.to_string())
++    }
++
++    // A fixed environment name (including a prefix followed by tainted text)
++    // cannot supply another variable. Otherwise the value may include its name.
++    fn environment_key(&self,n:Node<'t>,depth:u32)->Option<String> {
++        if depth>16 || !self.precision_step() {return None;}
++        let n=unwrap(n);
++        if let Some(s)=self.literal_string(n) {return s.split_once('=').map(|(k,_)|k.to_string());}
++        if n.kind()=="identifier" {
++            return self.decl_of(n).and_then(|d|self.reaching_assignment(d,n)).and_then(|v|self.environment_key(v,depth+1));
++        }
++        if n.kind()=="binary_expression" && n.child_by_field_name("operator").is_some_and(|o|self.text(o)=="+") {
++            return n.child_by_field_name("left").and_then(|a|self.environment_key(a,depth+1));
++        }
++        None
++    }
++
++    // Resolve only source-backed literals, local variables, known resource
++    // path operations and uniquely bound local method returns. A project call
++    // is kept as a typed reference for the existing Java index to resolve.
++    fn script_values(&self,n:Node<'t>,bind:&[(DeclId,Node<'t>)],depth:u32)->Vec<ScriptTarget> {
++        if depth>20 || !self.precision_step() {return Vec::new();}
++        let n=unwrap(n);let next=depth+1;
++        let mut out=Vec::new();
++        if let Some(s)=self.literal_string(n) {out.push(ScriptTarget::Literal(s));return out;}
++        match n.kind() {
++            "identifier"=>{
++                let Some(d)=self.decl_of(n) else {return out;};
++                if let Some((_,v))=bind.iter().rev().find(|(k,_)|*k==d) {return self.script_values(*v,bind,next);}
++                if let Some(v)=self.reaching_assignment(d,n) {return self.script_values(v,bind,next);}
++                // Conditional writes of a local value. Include possible branches,
++                // but discard old values before the latest dominating assignment.
++                if !self.local_decl(d) || self.in_loop(n) {return out;}
++                let floor=self.writes.iter().filter(|w|w.target==d).filter_map(|w|self.write_statement(w)).filter(|s|self.dominates(*s,n)).map(|s|s.start_byte()).max().unwrap_or(0);
++                for w in self.writes.iter().filter(|w|w.target==d && w.how==How::Assigned && w.target_node.start_byte()>=floor && w.target_node.start_byte()<n.start_byte() && self.method_ancestor(w.target_node)==self.method_ancestor(n) && self.reachable(w.target_node)) {
++                    out.extend(self.script_values(w.value,bind,next));
++                    if out.len()>16 {return Vec::new();}
++                }
++            },
++            "ternary_expression"=>{
++                for field in ["consequence","alternative"] {if let Some(v)=n.child_by_field_name(field) {if self.reachable(v) {out.extend(self.script_values(v,bind,next));}}}
++            },
++            "object_creation_expression"=>{
++                let args=arguments(n);
++                if args.len()==1 && n.child_by_field_name("type").is_some_and(|t|self.execution_jdk_type(t,"java.io.File")) {
++                    out.extend(self.script_values(args[0],bind,next));
++                }
++            },
++            "method_invocation"=>{
++                let Some(name)=n.child_by_field_name("name").map(|v|self.text(v)) else {return out;};
++                let args=arguments(n);let object=n.child_by_field_name("object");
++                if name=="getResource" && args.len()==1 && object.is_some_and(|o|self.decl_of(o).and_then(|d|self.m.decls[d].ty).is_some_and(|t|self.execution_jdk_type(t,"java.lang.ClassLoader"))) {
++                    for v in self.script_values(args[0],bind,next) {if let ScriptTarget::Literal(s)=v {out.push(ScriptTarget::Resource(s));}}
++                } else if args.is_empty() && matches!(name,"getAbsolutePath"|"getPath"|"toURI") {
++                    if let Some(o)=object {out.extend(self.script_values(o,bind,next).into_iter().filter(|v|matches!(v,ScriptTarget::Resource(_))));}
++                } else {
++                    // A class-qualified local static call (the normal local
++                    // taint resolver does not handle unbound class identifiers).
++                    let local=self.local_callee(n).or_else(||{
++                        let o=object?;
++                        if o.kind()!="identifier" {return None;}
++                        // The Java binder records a class name as DeclKind::Class,
++                        // not as an unbound identifier. Accept that exact type
++                        // declaration, but never a variable shadowing the name.
++                        let declared_type=match self.decl_of(o) {
++                            Some(d) if self.m.decls[d].kind==super::DeclKind::Class => Some(self.m.decls[d].node.parent()?),
++                            Some(_) => return None,
++                            None => None,
++                        };
++                        let candidates:Vec<_>=self.methods.get(name)?.iter().copied().filter(|&j| {
++                            let f=&self.m.functions[j];
++                            if self.class_of(j).as_deref()!=Some(self.text(o)) || !self.encloses_class(n,self.text(o)) || f.params.len()!=args.len() {return false;}
++                            if declared_type.is_some_and(|ty| f.node.parent().and_then(|body|body.parent())!=Some(ty)) {return false;}
++                            f.node.child_by_field_name("body").is_some()
++                        }).collect();
++                        let [one]=candidates.as_slice() else {return None;};
++                        let method=self.m.functions[*one].node;
++                        let mut c=method.walk();
++                        let modifiers=method.named_children(&mut c).find(|m|m.kind()=="modifiers")?;
++                        let mut c=modifiers.walk();
++                        let is_static=modifiers.children(&mut c).any(|x|x.kind()=="static");
++                        is_static.then_some(*one)
++                    });
++                    if let Some(j)=local {
++                        let f=&self.m.functions[j];let mut bindings=bind.to_vec();
++                        if f.params.len()!=args.len(){return out;}
++                        for (params,arg) in f.params.iter().zip(args.iter()) {for &d in params {bindings.push((d,*arg));}}
++                        for &r in &self.returns {if self.method_ancestor(r)==Some(f.node) {if let Some(v)=r.named_child(0) {out.extend(self.script_values(v,&bindings,next));}}if out.len()>16{return Vec::new();}}
++                    } else if let Some(callee)=self.external_callee(n) {out.push(ScriptTarget::Call(callee));}
++                }
++            },
++            _=>{},
++        }
++        out.truncate(16);out
++    }
++
+     fn sink_call(&self, call: Node<'t>) -> Option<(String, Vec<Node<'t>>)> {
++        if self.environment_only {return self.env_entries.get(&call.id()).map(|&entry|("Runtime.exec environment".to_string(),vec![entry]));}
+         let args = arguments(call);
+         if call.kind() == "object_creation_expression" {
+             let ty = last_name(self.text(call.child_by_field_name("type")?));
+@@ -2673,6 +2859,71 @@
+     }
+ 
+     #[test]
++    fn quilons_execution_context_proves_script_sink_and_keeps_safe_cases_clean() {
++        use crate::scanner::{ScanOptions,scan};
++        let cfg=Config::default();let rules=RuleSet::new(&cfg.rules).unwrap();
++        let cases=[
++            ("whole", "p", "#!/bin/sh\neval $RUNME\n", true),
++            ("matching", "\"RUNME=\" + p", "#!/bin/sh\neval \"${RUNME}\"\n", true),
++            ("other_key", "\"MESSAGE=\" + p", "#!/bin/sh\neval $RUNME\n", false),
++            ("data_only", "p", "#!/bin/sh\nprintf '%s' \"$RUNME\"\n", false),
++            ("comment", "p", "#!/bin/sh\n# eval $RUNME\necho hello\n", false),
++            ("unreachable", "p", "#!/bin/sh\nexit 0\neval $RUNME\n", false),
++            ("overwritten", "p", "#!/bin/sh\nRUNME=hello\neval $RUNME\n", false),
++            ("safe_env", "\"RUNME=echo hello\"", "#!/bin/sh\neval $RUNME\n", false),
++        ];
++        for (name,entry,script,expected) in cases {
++            let dir=tempfile::tempdir().unwrap();let root=dir.path();
++            std::fs::create_dir(root.join("scripts")).unwrap();
++            std::fs::write(root.join("scripts/run.sh"),script).unwrap();
++            std::fs::write(root.join("Other.sh"),"#!/bin/sh\neval $RUNME\n").unwrap();
++            let source=servlet(&format!("String p=request.getParameter(\"q\"); String[] env={{{entry}}}; Runtime.getRuntime().exec(\"scripts/run.sh\",env);"));
++            std::fs::write(root.join("Entry.java"),source).unwrap();
++            let opts=ScanOptions{root:root.to_path_buf(),..Default::default()};
++            let r=scan(&opts,&cfg,&rules).unwrap();
++            let findings:Vec<_>=r.files.iter().flat_map(|f|&f.issues).filter(|i|i.rule=="java/command-injection").collect();
++            assert_eq!(!findings.is_empty(),expected,"{name}");
++            if expected {assert!(findings.iter().any(|i|i.flow.iter().any(|s|s.path.as_deref()==Some("scripts/run.sh"))));}
++        }
++    }
++
++    #[test]
++    fn quilons_execution_context_resource_helper_resolution() {
++        use crate::scanner::{ScanOptions,scan};
++        let cfg=Config::default();let rules=RuleSet::new(&cfg.rules).unwrap();
++        for (script,expected) in [("#!/bin/sh\neval $PAYLOAD\n",true),("#!/bin/sh\necho hello\n",false)] {
++            let dir=tempfile::tempdir().unwrap();let root=dir.path();
++            std::fs::create_dir_all(root.join("src/main/resources")).unwrap();
++            std::fs::write(root.join("src/main/resources/action.sh"),script).unwrap();
++            std::fs::write(root.join("Launcher.java"),r#"import java.io.File; import java.net.URL;
++class Launcher { static String program(ClassLoader loader) throws Exception {
++  String selected=null;
++  if(System.getProperty("os.name").equals("Windows")) selected=Launcher.resource("action.bat",loader).getAbsolutePath();
++  else selected=Launcher.resource("action.sh",loader).getAbsolutePath();
++  return selected;
++} static File resource(String name,ClassLoader loader) throws Exception {
++  URL url=loader.getResource(name); if(url!=null) return new File(url.toURI().getPath()); return null;
++} }"#).unwrap();
++            std::fs::write(root.join("Entry.java"),servlet("String p=request.getParameter(\"q\"); String cmd=Launcher.program(this.getClass().getClassLoader()); String[] args={cmd}; String[] env={p}; Runtime r=Runtime.getRuntime(); r.exec(args,env);")).unwrap();
++            let opts=ScanOptions{root:root.to_path_buf(),..Default::default()};
++            let r=scan(&opts,&cfg,&rules).unwrap();
++            let found=r.files.iter().flat_map(|f|&f.issues).any(|i|i.rule=="java/command-injection" && i.flow.iter().any(|s|s.path.as_deref()==Some("src/main/resources/action.sh")));
++            if found!=expected {
++                // Diagnostic facts from these synthetic fixtures only. Keep the
++                // full end-to-end assertion and report where context was lost.
++                for name in ["Launcher.java","Entry.java"] {
++                    let source=std::fs::read_to_string(root.join(name)).unwrap();
++                    let file=analyze(name,Lang::Java,&source,None,&rules,&cfg,far_deadline()).unwrap();
++                    for (key,value) in &file.facts {
++                        if key.starts_with("quilons-java-exec-") || key=="java-index" {eprintln!("{name} {key}: {value}");}
++                    }
++                }
++            }
++            assert_eq!(found,expected);
++        }
++    }
++
++    #[test]
+     fn quilons_precision_constants_and_branches() {
+         let rule="java/sql-injection";
+         for (body,expected) in [

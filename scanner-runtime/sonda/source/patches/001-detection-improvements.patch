@@ -1,0 +1,229 @@
+--- a/crates/sonda-core/src/semantic/java_taint.rs
++++ b/crates/sonda-core/src/semantic/java_taint.rs
+@@ -13,7 +13,7 @@
+ //! - a value that's tested, in the file, by a call that reads as a check
+ //!   (`startsWith`, `matches`, `getCanonicalPath`, an allow-list's
+ //!   `contains`, ...) is taken as validated, for the sink kinds that check
+-//!   guards;
++//!   guards (QUILONS Patch A excludes membership/equality for SQL, command and path);
+ //! - the request object itself isn't tainted, only what it returns.
+ //!
+ //! Sources are a servlet request's values (`request.getParameter`,
+@@ -345,7 +345,9 @@
+ ];
+ 
+ const COMMAND_SINKS: &[Sink] = &[
+-    (&["Runtime", "getRuntime"], &["exec"], Args::All),
++    // Runtime.exec overloads take the command in the first argument;
++    // additional environment and working-directory values are not command text.
++    (&["Runtime", "getRuntime"], &["exec"], Args::First),
+     (&["ProcessBuilder"], &["command"], Args::All),
+     (&["CommandLine"], &["parse", "addArgument"], Args::First),
+ ];
+@@ -831,10 +833,11 @@
+         let field = |name: &str| n.child_by_field_name(name);
+         match n.kind() {
+             "variable_declarator" => {
+-                // An array of values isn't followed, except for HTML, whose
+-                // `printf(format, args)` takes its values as one.
++                // QUILONS Patch A: preserve aggregate taint in array initializers
++                // for SQL, command and path sinks. Element precision belongs to Patch B.
+                 if let (Some(name), Some(value)) = (field("name"), field("value"))
+-                    && (value.kind() != "array_initializer" || self.kind == SinkKind::Html)
++                    && (value.kind() != "array_initializer"
++                        || matches!(self.kind, SinkKind::Html | SinkKind::Sql | SinkKind::Command | SinkKind::Path))
+                 {
+                     self.write(name, value, How::Assigned);
+                 }
+@@ -897,7 +900,14 @@
+                 self.write(object, arg, How::Added);
+             }
+         }
+-        if check_words(self.kind).contains(&name) {
++        // Membership or equality alone does not establish a safety condition:
++        // a denylist, an ignored boolean, or an opposite branch may admit input.
++        // Do not globally suppress it for these sink kinds. Precise dominating
++        // guard recognition is deferred to Patch B.
++        if check_words(self.kind).contains(&name)
++            && !(matches!(self.kind, SinkKind::Sql | SinkKind::Command | SinkKind::Path)
++                && matches!(name, "contains" | "equals"))
++        {
+             checks.push(n);
+         }
+     }
+@@ -1126,6 +1136,10 @@
+             return Some(path);
+         }
+         let object = object?;
++        if self.base64_transform(object, name) {
++            // Encoding/decoding does not validate the decoded text for a sink.
++            return args.first().and_then(|a| self.taint(*a, state, depth));
++        }
+         if BUILDER_METHODS.contains(&name) {
+             return best(
+                 std::iter::once(self.taint(object, state, depth))
+@@ -1142,14 +1156,7 @@
+             return best(args.into_iter().map(|a| self.taint(a, state, depth)));
+         }
+         let Some(receiver) = self.taint(object, state, depth) else {
+-            // Another file's method: what it returns is for the project
+-            // pass to say.
+-            return (self.from_calls.get() && self.external_callee(call).is_some()).then(|| {
+-                vec![Step {
+-                    node: call,
+-                    message: FROM_CALL.to_string(),
+-                }]
+-            });
++            return self.project_return(call);
+         };
+         if self.kind == SinkKind::Html
+             && matches!(name, "replace" | "replaceAll" | "replaceFirst")
+@@ -1163,7 +1170,64 @@
+             return None;
+         }
+         let getter = name.starts_with("get") && name != "getClass";
+-        (PROPAGATING_METHODS.contains(&name) || getter).then_some(receiver)
++        if PROPAGATING_METHODS.contains(&name) || getter {
++            Some(receiver)
++        } else {
++            // A factory result can itself carry a provisional FROM_CALL path.
++            // It must not prevent the project resolver from following the
++            // actual method invoked on its declared interface or class.
++            self.project_return(call)
++        }
++    }
++
++    fn project_return(&self, call: Node<'t>) -> Option<Path<'t>> {
++        (self.from_calls.get() && self.external_callee(call).is_some()).then(|| {
++            vec![Step { node: call, message: FROM_CALL.to_string() }]
++        })
++    }
++
++    /// Recognize the actual qualified class, or an explicitly imported class.
++    /// A similarly named local variable/class is not an encoding API.
++    fn named_api_class(&self, node: Node<'t>, qualified: &str) -> bool {
++        let node = unwrap(node);
++        let text = self.text(node);
++        if node.kind() == "field_access" {
++            // Reject qualified paths rooted in a bound variable (e.g. obj.foo.Base64).
++            let mut first = node;
++            while first.kind() == "field_access" {
++                let Some(parent) = first.child_by_field_name("object") else { return false; };
++                first = parent;
++            }
++            return text == qualified && self.decl_of(first).is_none();
++        }
++        if node.kind() != "identifier" || self.decl_of(node).is_some()
++            || text != last_name(qualified) { return false; }
++        let Some(root) = self.m.root else { return false; };
++        let mut cursor = root.walk();
++        let found = root.named_children(&mut cursor).any(|n| {
++            n.kind() == "import_declaration"
++                && self.text(n).split_whitespace().collect::<Vec<_>>().join(" ")
++                    == format!("import {qualified};")
++        });
++        found
++    }
++
++    fn base64_transform(&self, object: Node<'t>, name: &str) -> bool {
++        let object = unwrap(object);
++        if matches!(name, "encodeBase64" | "encodeBase64String" | "encodeBase64URLSafe"
++            | "encodeBase64URLSafeString" | "decodeBase64")
++            && self.named_api_class(object, "org.apache.commons.codec.binary.Base64") {
++            return true;
++        }
++        // JDK Base64 encoder/decoder factories return the typed transformation.
++        if object.kind() != "method_invocation" { return false; }
++        let Some(factory) = object.child_by_field_name("name") else { return false; };
++        let Some(class) = object.child_by_field_name("object") else { return false; };
++        self.named_api_class(class, "java.util.Base64") && match self.text(factory) {
++            "getEncoder" | "getUrlEncoder" | "getMimeEncoder" => matches!(name, "encode" | "encodeToString"),
++            "getDecoder" | "getUrlDecoder" | "getMimeDecoder" => name == "decode",
++            _ => false,
++        }
+     }
+ 
+     // ------------------------------------------------------------ methods of the file (T3)
+@@ -1194,7 +1258,8 @@
+             .get(name)?
+             .iter()
+             .copied()
+-            .filter(|&j| self.accepts(j, arity))
++            .filter(|&j| self.accepts(j, arity)
++                && self.m.functions[j].node.child_by_field_name("body").is_some())
+             .collect();
+         let owner = match call.child_by_field_name("object").map(unwrap) {
+             None => None,
+@@ -1452,6 +1517,17 @@
+             "field_access" if object.child_by_field_name("object")?.kind() == "this" => {
+                 let d = self.decl_of(object.child_by_field_name("field")?)?;
+                 self.text(self.m.decls[d].ty?)
++            }
++            "field_access" => {
++                // A qualified static call, not a call on an arbitrary instance field.
++                let name = object.child_by_field_name("field")?;
++                if !self.text(name).starts_with(char::is_uppercase) { return None; }
++                let mut first = object;
++                while first.kind() == "field_access" {
++                    first = first.child_by_field_name("object")?;
++                }
++                if self.decl_of(first).is_some() { return None; }
++                self.text(object)
+             }
+             "object_creation_expression" => self.text(object.child_by_field_name("type")?),
+             _ => return None,
+@@ -2154,6 +2230,54 @@
+     }
+ 
+     #[test]
++    fn quilons_base64_is_not_sanitization() {
++        let rule = "java/sql-injection";
++        for body in [
++            "String p = request.getParameter(\"q\"); String x = new String(org.apache.commons.codec.binary.Base64.decodeBase64(org.apache.commons.codec.binary.Base64.encodeBase64(p.getBytes()))); stmt.executeQuery(x);",
++            "String p = request.getParameter(\"q\"); String x = new String(java.util.Base64.getDecoder().decode(java.util.Base64.getEncoder().encodeToString(p.getBytes()))); stmt.executeQuery(x);",
++        ] { assert!(!flagged(rule, &servlet(body)).is_empty(), "{body}"); }
++        let imported = format!("import org.apache.commons.codec.binary.Base64;\n{}", servlet("String p = request.getParameter(\"q\"); stmt.executeQuery(new String(Base64.decodeBase64(p)));"));
++        assert!(!flagged(rule, &imported).is_empty());
++        for body in [
++            "stmt.executeQuery(new String(org.apache.commons.codec.binary.Base64.decodeBase64(\"YWJj\")));",
++            "String p = request.getParameter(\"q\"); stmt.executeQuery(new String(OtherBase64.decodeBase64(p)));",
++        ] { assert!(flagged(rule, &servlet(body)).is_empty(), "{body}"); }
++    }
++
++    #[test]
++    fn quilons_command_array_and_environment_roles() {
++        let rule = "java/command-injection";
++        let bad = servlet("String p = request.getParameter(\"q\"); String[] args = {\"sh\", \"-c\", p}; new ProcessBuilder(args);");
++        assert!(!flagged(rule, &bad).is_empty());
++        let direct = servlet("String[] cmd = {request.getParameter(\"q\")}; Runtime.getRuntime().exec(cmd);");
++        assert!(!flagged(rule, &direct).is_empty());
++        let good = servlet("String[] cmd = {\"true\"}; String[] env = {\"X=\" + request.getParameter(\"q\")}; Runtime.getRuntime().exec(cmd, env);");
++        assert!(flagged(rule, &good).is_empty());
++    }
++
++    #[test]
++    fn quilons_membership_is_not_global_validation() {
++        let rule = "java/path-injection";
++        let bad = servlet("String p = request.getParameter(\"q\"); if (blocked.contains(p)) { return; } new FileInputStream(p);");
++        assert!(!flagged(rule, &bad).is_empty());
++        let ignored = servlet("String p = request.getParameter(\"q\"); p.equals(\"safe\"); new FileInputStream(p);");
++        assert!(!flagged(rule, &ignored).is_empty());
++    }
++
++    #[test]
++    fn quilons_factory_interface_return_reaches_sink() {
++        let entry = "package p; class Entry { void f(HttpServletRequest request) throws Exception { p.Service s = p.Factory.create(); String q = s.transform(request.getParameter(\"q\")); stmt.executeQuery(q); } }";
++        let iface = "package p; interface Service { String transform(String v); }";
++        let implementation = "package p; class Impl implements Service { public String transform(String v) { return v.trim(); } }";
++        let factory = "package p; class Factory { static Service create() { return new Impl(); } }";
++        let files = [("Entry.java", entry), ("Service.java", iface), ("Impl.java", implementation), ("Factory.java", factory)];
++        let hits = project(&files);
++        assert!(hits.iter().any(|i| i.rule == "java/sql-injection" && i.path == "Entry.java"), "{hits:?}");
++        let safe = "package p; class Impl implements Service { public String transform(String v) { return \"SELECT 1\"; } }";
++        assert!(project(&[("Entry.java", entry), ("Service.java", iface), ("Impl.java", safe), ("Factory.java", factory)]).is_empty());
++    }
++
++    #[test]
+     fn each_kind_of_sink() {
+         let cases = [
+             (

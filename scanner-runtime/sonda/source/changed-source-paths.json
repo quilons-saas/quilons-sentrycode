@@ -1,0 +1,11 @@
+[
+  "crates/sonda-core/src/analysis.rs",
+  "crates/sonda-core/src/rules/catalog/cs_security.rs",
+  "crates/sonda-core/src/rules/catalog/java_security.rs",
+  "crates/sonda-core/src/scanner.rs",
+  "crates/sonda-core/src/semantic/cpp_index.rs",
+  "crates/sonda-core/src/semantic/cs_index.rs",
+  "crates/sonda-core/src/semantic/cs_taint.rs",
+  "crates/sonda-core/src/semantic/java_taint.rs",
+  "crates/sonda-core/src/semantic/taint_project.rs"
+]

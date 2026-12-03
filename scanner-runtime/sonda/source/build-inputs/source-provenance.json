@@ -1,0 +1,22 @@
+{
+  "limitation": "Lock inventory is not compiled link closure; source archive digest observed, commit pinned but binary-to-source attestation not verified.",
+  "lockCount": 277,
+  "lockOnly": [
+    [
+      "sonda",
+      "0.4.1"
+    ],
+    [
+      "sonda-core",
+      "0.4.1"
+    ],
+    [
+      "sonda-server",
+      "0.4.1"
+    ]
+  ],
+  "sbomCount": 274,
+  "sbomOnly": [],
+  "sourceArchiveSHA256": "05c5e6c9a6befc216603251b0e56f79a7f69415c9a467a12c1a0a928be965da7",
+  "sourceCommit": "cbee59119a7eb7da4de349b7947fc4d0a44857dc"
+}
