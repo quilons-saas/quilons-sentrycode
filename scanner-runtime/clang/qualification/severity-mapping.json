@@ -1,0 +1,116 @@
+{
+  "nativeSeverityProvided": false,
+  "rows": [
+    {
+      "case": "null-bad",
+      "cwe": "CWE-476",
+      "diagnosticType": "null-dereference",
+      "nativeCategory": "Logic error",
+      "nativeType": "Dereference of null pointer",
+      "ruleId": "core.NullDereference",
+      "severity": "medium"
+    },
+    {
+      "case": "divide-bad",
+      "cwe": "CWE-369",
+      "diagnosticType": "divide-by-zero",
+      "nativeCategory": "Logic error",
+      "nativeType": "Division by zero",
+      "ruleId": "core.DivideZero",
+      "severity": "medium"
+    },
+    {
+      "case": "use-after-free-bad",
+      "cwe": "CWE-416",
+      "diagnosticType": "use-after-free",
+      "nativeCategory": "Memory error",
+      "nativeType": "Use-after-free",
+      "ruleId": "unix.Malloc",
+      "severity": "high"
+    },
+    {
+      "case": "double-free-bad",
+      "cwe": "CWE-415",
+      "diagnosticType": "double-free",
+      "nativeCategory": "Memory error",
+      "nativeType": "Double free",
+      "ruleId": "unix.Malloc",
+      "severity": "high"
+    },
+    {
+      "case": "leak-bad",
+      "cwe": "CWE-401",
+      "diagnosticType": "memory-leak",
+      "nativeCategory": "Memory error",
+      "nativeType": "Memory leak",
+      "ruleId": "unix.Malloc",
+      "severity": "medium"
+    },
+    {
+      "case": "cpp-use-after-delete-bad",
+      "cwe": "CWE-416",
+      "diagnosticType": "use-after-free",
+      "nativeCategory": "Memory error",
+      "nativeType": "Use-after-free",
+      "ruleId": "cplusplus.NewDelete",
+      "severity": "high"
+    },
+    {
+      "case": "cpp-double-delete-bad",
+      "cwe": "CWE-415",
+      "diagnosticType": "double-free",
+      "nativeCategory": "Memory error",
+      "nativeType": "Double free",
+      "ruleId": "cplusplus.NewDelete",
+      "severity": "high"
+    },
+    {
+      "case": "stack-address-bad",
+      "cwe": "CWE-562",
+      "diagnosticType": "stack-address-escape",
+      "nativeCategory": "Logic error",
+      "nativeType": "Return of address to stack-allocated memory",
+      "ruleId": "core.StackAddressEscape",
+      "severity": "high"
+    },
+    {
+      "case": "uninitialized-bad",
+      "cwe": "CWE-457",
+      "diagnosticType": "uninitialized-branch",
+      "nativeCategory": "Logic error",
+      "nativeType": "Branch condition evaluates to a garbage value",
+      "ruleId": "core.uninitialized.Branch",
+      "severity": "medium"
+    },
+    {
+      "case": "c-gets-bad",
+      "cwe": "CWE-120",
+      "diagnosticType": "unbounded-input",
+      "nativeCategory": "Security",
+      "nativeType": "Potential buffer overflow in call to 'gets'",
+      "ruleId": "security.insecureAPI.gets",
+      "severity": "critical"
+    },
+    {
+      "case": "c-strcpy-bad",
+      "cwe": "CWE-120",
+      "diagnosticType": "unbounded-string-copy",
+      "nativeCategory": "Security",
+      "nativeType": "Potential insecure memory buffer bounds restriction in call 'strcpy'",
+      "ruleId": "security.insecureAPI.strcpy",
+      "severity": "high"
+    },
+    {
+      "case": "c-sprintf-bad",
+      "cwe": "CWE-120",
+      "diagnosticType": "unbounded-formatted-output",
+      "nativeCategory": "Security",
+      "nativeType": "Potential insecure memory buffer bounds restriction in call 'sprintf'",
+      "ruleId": "security.insecureAPI.DeprecatedOrUnsafeBufferHandling",
+      "severity": "high"
+    }
+  ],
+  "scope": "exact observed checker/type pairs; severity is local risk classification, not CVSS or exploitability proof",
+  "unknownPolicy": "retain finding; fail assessment closed",
+  "version": "quilons-clang-diagnostic-v1"
+}

@@ -1,0 +1,134 @@
+[
+  {
+    "diagnostics": [
+      {
+        "category": "Logic error",
+        "check_name": "core.NullDereference",
+        "description": "Dereference of null pointer (loaded from variable 'p')",
+        "type": "Dereference of null pointer"
+      }
+    ],
+    "id": "null-bad"
+  },
+  {
+    "diagnostics": [
+      {
+        "category": "Logic error",
+        "check_name": "core.DivideZero",
+        "description": "Division by zero",
+        "type": "Division by zero"
+      }
+    ],
+    "id": "divide-bad"
+  },
+  {
+    "diagnostics": [
+      {
+        "category": "Memory error",
+        "check_name": "unix.Malloc",
+        "description": "Use of memory after it is released",
+        "type": "Use-after-free"
+      }
+    ],
+    "id": "use-after-free-bad"
+  },
+  {
+    "diagnostics": [
+      {
+        "category": "Memory error",
+        "check_name": "unix.Malloc",
+        "description": "Attempt to release already released memory",
+        "type": "Double free"
+      }
+    ],
+    "id": "double-free-bad"
+  },
+  {
+    "diagnostics": [
+      {
+        "category": "Memory error",
+        "check_name": "unix.Malloc",
+        "description": "Potential leak of memory pointed to by 'p'",
+        "type": "Memory leak"
+      }
+    ],
+    "id": "leak-bad"
+  },
+  {
+    "diagnostics": [
+      {
+        "category": "Memory error",
+        "check_name": "cplusplus.NewDelete",
+        "description": "Use of memory after it is released",
+        "type": "Use-after-free"
+      }
+    ],
+    "id": "cpp-use-after-delete-bad"
+  },
+  {
+    "diagnostics": [
+      {
+        "category": "Memory error",
+        "check_name": "cplusplus.NewDelete",
+        "description": "Attempt to release already released memory",
+        "type": "Double free"
+      }
+    ],
+    "id": "cpp-double-delete-bad"
+  },
+  {
+    "diagnostics": [
+      {
+        "category": "Logic error",
+        "check_name": "core.StackAddressEscape",
+        "description": "Address of stack memory associated with local variable 'x' returned to caller",
+        "type": "Return of address to stack-allocated memory"
+      }
+    ],
+    "id": "stack-address-bad"
+  },
+  {
+    "diagnostics": [
+      {
+        "category": "Logic error",
+        "check_name": "core.uninitialized.Branch",
+        "description": "Branch condition evaluates to a garbage value",
+        "type": "Branch condition evaluates to a garbage value"
+      }
+    ],
+    "id": "uninitialized-bad"
+  },
+  {
+    "diagnostics": [
+      {
+        "category": "Security",
+        "check_name": "security.insecureAPI.gets",
+        "description": "Call to function 'gets' is extremely insecure as it can always result in a buffer overflow",
+        "type": "Potential buffer overflow in call to 'gets'"
+      }
+    ],
+    "id": "c-gets-bad"
+  },
+  {
+    "diagnostics": [
+      {
+        "category": "Security",
+        "check_name": "security.insecureAPI.strcpy",
+        "description": "Call to function 'strcpy' is insecure as it does not provide bounding of the memory buffer. Replace unbounded copy functions with analogous functions that support length arguments such as 'strlcpy'. CWE-119",
+        "type": "Potential insecure memory buffer bounds restriction in call 'strcpy'"
+      }
+    ],
+    "id": "c-strcpy-bad"
+  },
+  {
+    "diagnostics": [
+      {
+        "category": "Security",
+        "check_name": "security.insecureAPI.DeprecatedOrUnsafeBufferHandling",
+        "description": "Call to function 'sprintf' is insecure as it does not provide bounding of the memory buffer or security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'sprintf_s' in case of C11",
+        "type": "Potential insecure memory buffer bounds restriction in call 'sprintf'"
+      }
+    ],
+    "id": "c-sprintf-bad"
+  }
+]

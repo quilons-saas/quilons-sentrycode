@@ -1,0 +1,30 @@
+{
+  "eligible": false,
+  "errors": {},
+  "records": {
+    "libcxx-LICENSE.TXT": {
+      "bytes": 16703,
+      "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-22.1.3/libcxx/LICENSE.TXT"
+    },
+    "llvm-runtimes-APKBUILD": {
+      "bytes": 4788,
+      "sha256": "5bec1bd69b4757f3a0b9c16c04b5b87a53d50171f4dbc63afa2d2e01df6dfdb8",
+      "url": "https://raw.githubusercontent.com/alpinelinux/aports/95b2a62e779cd08bbff8ba007557d7acd4ddc885/main/llvm-runtimes/APKBUILD"
+    },
+    "musl-1.2.6.tar.gz": {
+      "bytes": 1082499,
+      "sha256": "d585fd3b613c66151fc3249e8ed44f77020cb5e6c1e635a616d3f9f82460512a",
+      "url": "https://musl.libc.org/releases/musl-1.2.6.tar.gz"
+    },
+    "musl-APKBUILD": {
+      "bytes": 6495,
+      "sha256": "22c5adb3f3b68ab84e5ff7d20df68447063d1ecb5c7b39afd5a04a1dfd444a35",
+      "url": "https://raw.githubusercontent.com/alpinelinux/aports/8f79d39391b46d6dbf1800fb68b8212a21d5ee2e/main/musl/APKBUILD"
+    },
+    "musl-COPYRIGHT": {
+      "archiveMember": "musl-1.2.6/COPYRIGHT",
+      "sha256": "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b"
+    }
+  }
+}

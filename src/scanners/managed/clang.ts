@@ -17,7 +17,22 @@ function strict(v:unknown,keys:string[],optional:string[]=[]):Record<string,unkn
 function integer(x:unknown,max=16000000):x is number{return typeof x==='number'&&Number.isSafeInteger(x)&&x>=0&&x<=max;}
 type State='analyzed'|'included'|'failed'|'unsupported';
 type Accounting={path:string;sha256:string;bytes:number;state:State;contexts:number;reason?:string};
-type NativeFinding={ruleId:string;path:string;line:number;column:number;translationUnit:string};
+type NativeFinding={ruleId:string;path:string;line:number;column:number;translationUnit:string;diagnosticType:string};
+const severityMapping = new Map<string,{severity:Finding['severity'];cwe:string;category:string}>([
+ [JSON.stringify(["core.NullDereference","null-dereference"]),{"severity": "medium", "cwe": "CWE-476", "category": "Logic error"}],
+ [JSON.stringify(["core.DivideZero","divide-by-zero"]),{"severity": "medium", "cwe": "CWE-369", "category": "Logic error"}],
+ [JSON.stringify(["unix.Malloc","use-after-free"]),{"severity": "high", "cwe": "CWE-416", "category": "Memory error"}],
+ [JSON.stringify(["unix.Malloc","double-free"]),{"severity": "high", "cwe": "CWE-415", "category": "Memory error"}],
+ [JSON.stringify(["unix.Malloc","memory-leak"]),{"severity": "medium", "cwe": "CWE-401", "category": "Memory error"}],
+ [JSON.stringify(["cplusplus.NewDelete","use-after-free"]),{"severity": "high", "cwe": "CWE-416", "category": "Memory error"}],
+ [JSON.stringify(["cplusplus.NewDelete","double-free"]),{"severity": "high", "cwe": "CWE-415", "category": "Memory error"}],
+ [JSON.stringify(["core.StackAddressEscape","stack-address-escape"]),{"severity": "high", "cwe": "CWE-562", "category": "Logic error"}],
+ [JSON.stringify(["core.uninitialized.Branch","uninitialized-branch"]),{"severity": "medium", "cwe": "CWE-457", "category": "Logic error"}],
+ [JSON.stringify(["security.insecureAPI.gets","unbounded-input"]),{"severity": "critical", "cwe": "CWE-120", "category": "Security"}],
+ [JSON.stringify(["security.insecureAPI.strcpy","unbounded-string-copy"]),{"severity": "high", "cwe": "CWE-120", "category": "Security"}],
+ [JSON.stringify(["security.insecureAPI.DeprecatedOrUnsafeBufferHandling","unbounded-formatted-output"]),{"severity": "high", "cwe": "CWE-120", "category": "Security"}],
+]);
+
 export function reconcileClangReport(raw:unknown,input:RunnerInputPayload,exitCode:number){
  const r=strict(raw,['schemaVersion','tool','toolVersion','binarySha256','complete','files','findings','contextIssues']);
  const selected=new Map(input.files.filter(f=>clangInputKind(f.path)).map(f=>[f.path,f]));
@@ -39,13 +54,14 @@ export function reconcileClangReport(raw:unknown,input:RunnerInputPayload,exitCo
  if(complete!==r.complete)throw Error('clang contradictory coverage');
  const findings:NativeFinding[]=[];
  for(const row of r.findings){
-  const f=strict(row,['ruleId','path','line','column','translationUnit']);
+  const f=strict(row,['ruleId','path','line','column','translationUnit'],['diagnosticType']);
+  if(f.diagnosticType!==undefined&&(typeof f.diagnosticType!=='string'||!/^[a-z][a-z-]{0,63}$/.test(f.diagnosticType)))throw Error('clang invalid diagnostic subtype');
   const source=typeof f.path==='string'?selected.get(f.path):undefined;
   const tu=typeof f.translationUnit==='string'?files.get(f.translationUnit):undefined;
   if(!source||!tu||clangInputKind(tu.path)!=='tu'||typeof f.ruleId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,255}$/.test(f.ruleId)||!integer(f.line)||!f.line||!integer(f.column)||!f.column)throw Error('clang finding identity mismatch');
   const lines=Buffer.from(source.contentBase64,'base64').toString('utf8').split('\n');
   if(f.line>lines.length||f.column>Buffer.byteLength(lines[f.line-1]!)+1)throw Error('clang finding outside submitted input');
-  findings.push({ruleId:f.ruleId,path:source.path,line:f.line,column:f.column,translationUnit:tu.path});
+  findings.push({ruleId:f.ruleId,path:source.path,line:f.line,column:f.column,translationUnit:tu.path,diagnosticType:typeof f.diagnosticType==='string'?f.diagnosticType:'unknown'});
  }
  return {complete,analyzed,included,failed,unsupported,files:rows,findings,contextIssues:r.contextIssues as string[]};
 }
@@ -71,14 +87,16 @@ export class ClangScanner implements ScannerPlugin {
     const at=context.now().toISOString();
     const occurrences=new Map<string,number>();
     const findings=parsed.findings.map(f=>{
+      const mapped=severityMapping.get(JSON.stringify([f.ruleId,f.diagnosticType]));
       const origin=JSON.stringify([this.id,f.ruleId,f.path,f.line,f.column,f.translationUnit]);
       const occurrence=(occurrences.get(origin)??0)+1;occurrences.set(origin,occurrence);
       const fingerprint=stableId('fp',JSON.stringify([origin,occurrence]));
-      const finding:Finding={schemaVersion:SCHEMA_VERSION,id:stableId('finding',`${fingerprint}|${at}`),type:'sast',scanner:this.id,ruleId:f.ruleId,title:`Clang: ${f.ruleId} (severity unknown)`,description:'Finding reported by the controlled Clang Static Analyzer; native severity is not provided.',severity:'info',location:{path:f.path,line:f.line,column:f.column},fingerprint,detectedAt:at,metadata:{nativeSeverity:'unknown',severityKnown:false,translationUnit:f.translationUnit,nativeOccurrence:occurrence,toolVersion:CLANG_WORKER.toolVersion}};
+      const finding:Finding={schemaVersion:SCHEMA_VERSION,id:stableId('finding',`${fingerprint}|${at}`),type:'sast',scanner:this.id,ruleId:f.ruleId,title:`Clang: ${f.ruleId}${mapped?' ('+f.diagnosticType+')':' (severity unknown)'}`,description:'Finding reported by the controlled Clang Static Analyzer; severity is a QUILONS diagnostic mapping, not native severity or proof of exploitability.',severity:mapped?.severity??'info',location:{path:f.path,line:f.line,column:f.column},fingerprint,detectedAt:at,metadata:{nativeSeverity:'unknown',severityKnown:!!mapped,severityMapping:'quilons-clang-diagnostic-v1',diagnosticType:mapped?f.diagnosticType:'unknown',...(mapped?{cwe:mapped.cwe,nativeCategory:mapped.category}:{}),translationUnit:f.translationUnit,nativeOccurrence:occurrence,toolVersion:CLANG_WORKER.toolVersion}};
       return finding;
     });
-    const success=parsed.complete&&!findings.length;
+    const unknownSeverity=findings.filter(f=>f.metadata?.severityKnown!==true).length;
+    const success=parsed.complete&&unknownSeverity===0;
     const failure=!parsed.complete?'clang selected C/C++ inspection coverage incomplete or empty':'clang native finding severity unresolved';
-    return {scanner:this.id,findings,durationMs:Math.round(performance.now()-start),status:success?'success':'failed',...(!success?{error:failure,failure:{category:'coverage' as const,message:failure}}:{}),evidence:[{schemaVersion:SCHEMA_VERSION,id:stableId('evidence',`${this.id}|${runId}|${artifact.sha256}`),type:'sast.scan',scanner:this.id,repository:context.repository.repository,commitSha:context.repository.commitSha,branch:context.repository.branch,generatedAt:at,findingIds:findings.map(f=>f.id),metadata:{tool:'clang',toolVersion:CLANG_WORKER.toolVersion,binarySha256:CLANG_WORKER.binarySha256,bridgeSha256:CLANG_WORKER.bridgeSha256,profileId,profileVersion:CLANG_WORKER.profileVersion,profileDigest:CLANG_WORKER.profileDigest,rulesIdentity:CLANG_WORKER.rulesIdentity,imageRef:CLANG_WORKER.imageRef,imageDigest:CLANG_WORKER.imageDigest,imageConfigDigest:CLANG_WORKER.imageConfigDigest,inputDigest:input.digest,resultDigest:artifact.sha256,runId,nativeExitCode:step.exitCode,cleanupConfirmed:true,coverageScope:'selected-c-cpp-full-snapshot-static-offline',coverageComplete:parsed.complete,assessmentComplete:success,analyzedFiles:parsed.analyzed,includedHeaderFiles:parsed.included,failedFiles:parsed.failed,unsupportedFiles:parsed.unsupported,unaccountedFiles:0,unknownSeverityFindings:findings.length,inputAccounting:JSON.stringify(parsed.files),contextIssues:JSON.stringify(parsed.contextIssues)}}]};
+    return {scanner:this.id,findings,durationMs:Math.round(performance.now()-start),status:success?'success':'failed',...(!success?{error:failure,failure:{category:'coverage' as const,message:failure}}:{}),evidence:[{schemaVersion:SCHEMA_VERSION,id:stableId('evidence',`${this.id}|${runId}|${artifact.sha256}`),type:'sast.scan',scanner:this.id,repository:context.repository.repository,commitSha:context.repository.commitSha,branch:context.repository.branch,generatedAt:at,findingIds:findings.map(f=>f.id),metadata:{tool:'clang',toolVersion:CLANG_WORKER.toolVersion,binarySha256:CLANG_WORKER.binarySha256,bridgeSha256:CLANG_WORKER.bridgeSha256,profileId,profileVersion:CLANG_WORKER.profileVersion,profileDigest:CLANG_WORKER.profileDigest,rulesIdentity:CLANG_WORKER.rulesIdentity,imageRef:CLANG_WORKER.imageRef,imageDigest:CLANG_WORKER.imageDigest,imageConfigDigest:CLANG_WORKER.imageConfigDigest,inputDigest:input.digest,resultDigest:artifact.sha256,runId,nativeExitCode:step.exitCode,cleanupConfirmed:true,coverageScope:'selected-c-cpp-full-snapshot-static-offline',coverageComplete:parsed.complete,assessmentComplete:success,analyzedFiles:parsed.analyzed,includedHeaderFiles:parsed.included,failedFiles:parsed.failed,unsupportedFiles:parsed.unsupported,unaccountedFiles:0,unknownSeverityFindings:unknownSeverity,inputAccounting:JSON.stringify(parsed.files),contextIssues:JSON.stringify(parsed.contextIssues)}}]};
   }
 }

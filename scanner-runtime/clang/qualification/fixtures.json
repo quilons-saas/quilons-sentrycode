@@ -1,0 +1,501 @@
+[
+  {
+    "id": "null-bad",
+    "files": {
+      "probe.c": "int probe(int *p) { if (!p) return *p; return 0; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "finding",
+    "rules": [
+      "core.NullDereference"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "null-safe",
+    "files": {
+      "probe.c": "int probe(int *p) { if (!p) return 0; return *p; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "clean",
+    "rules": [
+      "core.NullDereference"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "divide-bad",
+    "files": {
+      "probe.c": "int probe(int d) { if (d == 0) return 10/d; return 0; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "finding",
+    "rules": [
+      "core.DivideZero"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "divide-safe",
+    "files": {
+      "probe.c": "int probe(int d) { if (!d) return 0; return 10/d; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "clean",
+    "rules": [
+      "core.DivideZero"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "use-after-free-bad",
+    "files": {
+      "probe.c": "void *malloc(unsigned long); void free(void *); int probe(void) { int *p = malloc(sizeof(int)); if (!p) return 0; *p = 7; free(p); return *p; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "finding",
+    "rules": [
+      "unix.Malloc"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "use-after-free-safe",
+    "files": {
+      "probe.c": "void *malloc(unsigned long); void free(void *); int probe(void) { int *p = malloc(sizeof(int)); if (!p) return 0; *p = 7; int x = *p; free(p); return x; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "clean",
+    "rules": [
+      "unix.Malloc"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "double-free-bad",
+    "files": {
+      "probe.c": "void *malloc(unsigned long); void free(void *); void probe(void) { int *p = malloc(sizeof(int)); if (!p) return; free(p); free(p); }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "finding",
+    "rules": [
+      "unix.Malloc"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "double-free-safe",
+    "files": {
+      "probe.c": "void *malloc(unsigned long); void free(void *); void probe(void) { int *p = malloc(sizeof(int)); if (!p) return; free(p); }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "clean",
+    "rules": [
+      "unix.Malloc"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "leak-bad",
+    "files": {
+      "probe.c": "void *malloc(unsigned long); void free(void *); void probe(void) { int *p = malloc(sizeof(int)); if (!p) return; *p = 4; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "finding",
+    "rules": [
+      "unix.Malloc"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "leak-safe",
+    "files": {
+      "probe.c": "void *malloc(unsigned long); void free(void *); void probe(void) { int *p = malloc(sizeof(int)); if (!p) return; *p = 4; free(p); }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "clean",
+    "rules": [
+      "unix.Malloc"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "cpp-use-after-delete-bad",
+    "files": {
+      "probe.cpp": "int probe() { int *p = new int(4); delete p; return *p; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.cpp\",\n    \"arguments\": [\n      \"clang++\",\n      \"-c\",\n      \"probe.cpp\"\n    ]\n  }\n]\n"
+    },
+    "expect": "finding",
+    "rules": [
+      "cplusplus.NewDelete"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "cpp-use-after-delete-safe",
+    "files": {
+      "probe.cpp": "int probe() { int *p = new int(4); int v = *p; delete p; return v; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.cpp\",\n    \"arguments\": [\n      \"clang++\",\n      \"-c\",\n      \"probe.cpp\"\n    ]\n  }\n]\n"
+    },
+    "expect": "clean",
+    "rules": [
+      "cplusplus.NewDelete"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "cpp-double-delete-bad",
+    "files": {
+      "probe.cpp": "void probe() { int *p = new int(4); delete p; delete p; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.cpp\",\n    \"arguments\": [\n      \"clang++\",\n      \"-c\",\n      \"probe.cpp\"\n    ]\n  }\n]\n"
+    },
+    "expect": "finding",
+    "rules": [
+      "cplusplus.NewDelete"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "cpp-double-delete-safe",
+    "files": {
+      "probe.cpp": "void probe() { int *p = new int(4); delete p; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.cpp\",\n    \"arguments\": [\n      \"clang++\",\n      \"-c\",\n      \"probe.cpp\"\n    ]\n  }\n]\n"
+    },
+    "expect": "clean",
+    "rules": [
+      "cplusplus.NewDelete"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "stack-address-bad",
+    "files": {
+      "probe.c": "int *probe(void) { int x = 1; return &x; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "finding",
+    "rules": [
+      "core.StackAddressEscape"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "stack-address-safe",
+    "files": {
+      "probe.c": "int probe(void) { int x = 1; return x; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "clean",
+    "rules": [
+      "core.StackAddressEscape"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "uninitialized-bad",
+    "files": {
+      "probe.c": "int probe(void) { int x; if (x) return 1; return 0; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "finding",
+    "rules": [
+      "core.uninitialized.Branch"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "uninitialized-safe",
+    "files": {
+      "probe.c": "int probe(void) { int x=1; if (x) return 1; return 0; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "clean",
+    "rules": [
+      "core.uninitialized.Branch"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "header-wrapper-bad",
+    "files": {
+      "helper.h": "static int load(int *p) { return *p; }\n",
+      "probe.c": "#include \"helper.h\"\nint probe(int *p) { if (!p) return load(p); return 0; }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "finding",
+    "rules": [
+      "core.NullDereference"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "header-wrapper-safe",
+    "files": {
+      "helper.h": "static int load(int *p) { return *p; }\n",
+      "probe.c": "#include \"helper.h\"\nint probe(int *p) { if (!p) return 0; return load(p); }\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "clean",
+    "rules": [
+      "core.NullDereference"
+    ],
+    "context": "supported"
+  },
+  {
+    "id": "separate-tu",
+    "files": {
+      "helper.h": "int load(int *p);\n",
+      "helper.c": "#include \"helper.h\"\nint load(int *p){return *p;}\n",
+      "probe.c": "#include \"helper.h\"\nint probe(int *p){if (!p)return load(p);return 0;}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"helper.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"helper.c\"\n    ]\n  },\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "exploratory",
+    "rules": [
+      "core.NullDereference"
+    ],
+    "context": "cross-translation-unit"
+  },
+  {
+    "id": "c-system-call-bad",
+    "files": {
+      "api.h": "int system(const char *);\n",
+      "probe.c": "#include \"api.h\"\nint probe(const char *s){return system(s);}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "exploratory",
+    "rules": [],
+    "context": "legacy-pattern"
+  },
+  {
+    "id": "c-system-call-safe",
+    "files": {
+      "api.h": "int system(const char *);\n",
+      "probe.c": "#include \"api.h\"\nint probe(const char *s){return s != 0;}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "exploratory",
+    "rules": [],
+    "context": "legacy-pattern"
+  },
+  {
+    "id": "c-gets-bad",
+    "files": {
+      "api.h": "char *gets(char *);\n",
+      "probe.c": "#include \"api.h\"\nvoid probe(void){char b[8]; gets(b);}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "exploratory",
+    "rules": [],
+    "context": "legacy-pattern"
+  },
+  {
+    "id": "c-gets-safe",
+    "files": {
+      "api.h": "char *gets(char *);\n",
+      "probe.c": "#include \"api.h\"\nvoid probe(void){char b[8]; b[0]=0;}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "exploratory",
+    "rules": [],
+    "context": "legacy-pattern"
+  },
+  {
+    "id": "c-strcpy-bad",
+    "files": {
+      "api.h": "char *strcpy(char *,const char *);\n",
+      "probe.c": "#include \"api.h\"\nvoid probe(const char *s){char b[8]; strcpy(b,s);}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "exploratory",
+    "rules": [],
+    "context": "legacy-pattern"
+  },
+  {
+    "id": "c-strcpy-safe",
+    "files": {
+      "api.h": "char *strcpy(char *,const char *);\n",
+      "probe.c": "#include \"api.h\"\nvoid probe(const char *s){char b[8]; b[0]=s?*s:0;}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "exploratory",
+    "rules": [],
+    "context": "legacy-pattern"
+  },
+  {
+    "id": "c-sprintf-bad",
+    "files": {
+      "api.h": "int sprintf(char *,const char *,...);\n",
+      "probe.c": "#include \"api.h\"\nvoid probe(const char *s){char b[8]; sprintf(b,\"%s\",s);}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "exploratory",
+    "rules": [],
+    "context": "legacy-pattern"
+  },
+  {
+    "id": "c-sprintf-safe",
+    "files": {
+      "api.h": "int sprintf(char *,const char *,...);\n",
+      "probe.c": "#include \"api.h\"\nvoid probe(const char *s){char b[8]; b[0]=s?*s:0;}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "exploratory",
+    "rules": [],
+    "context": "legacy-pattern"
+  },
+  {
+    "id": "c-tmpnam-bad",
+    "files": {
+      "api.h": "char *tmpnam(char *);\n",
+      "probe.c": "#include \"api.h\"\nvoid probe(void){char b[64]; tmpnam(b);}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "exploratory",
+    "rules": [],
+    "context": "legacy-pattern"
+  },
+  {
+    "id": "c-tmpnam-safe",
+    "files": {
+      "api.h": "char *tmpnam(char *);\n",
+      "probe.c": "#include \"api.h\"\nvoid probe(void){char b[64]; b[0]=0;}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "exploratory",
+    "rules": [],
+    "context": "legacy-pattern"
+  },
+  {
+    "id": "c-insecure-rand-bad",
+    "files": {
+      "api.h": "int rand(void);\n",
+      "probe.c": "#include \"api.h\"\nint probe(void){return rand();}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "exploratory",
+    "rules": [],
+    "context": "legacy-pattern"
+  },
+  {
+    "id": "c-insecure-rand-safe",
+    "files": {
+      "api.h": "int rand(void);\n",
+      "probe.c": "#include \"api.h\"\nint probe(void){return 1;}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "exploratory",
+    "rules": [],
+    "context": "legacy-pattern"
+  },
+  {
+    "id": "builtin-header",
+    "files": {
+      "probe.c": "#include <stddef.h>\nsize_t probe(void){return sizeof(int);}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "clean",
+    "rules": [],
+    "context": "supported"
+  },
+  {
+    "id": "c-standard-header",
+    "files": {
+      "probe.c": "#include <stdlib.h>\nint probe(void){return EXIT_SUCCESS;}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "exploratory",
+    "rules": [],
+    "context": "system-header"
+  },
+  {
+    "id": "cpp-standard-header",
+    "files": {
+      "probe.cpp": "#include <vector>\nint probe(){std::vector<int> v{1,2};return v[0];}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.cpp\",\n    \"arguments\": [\n      \"clang++\",\n      \"-c\",\n      \"probe.cpp\"\n    ]\n  }\n]\n"
+    },
+    "expect": "exploratory",
+    "rules": [],
+    "context": "system-header"
+  },
+  {
+    "id": "external-sdk",
+    "files": {
+      "probe.c": "#include <customer_sdk.h>\nint probe(void){return 0;}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "incomplete",
+    "rules": [],
+    "context": "missing-sdk"
+  },
+  {
+    "id": "missing-db",
+    "files": {
+      "probe.c": "int probe(void){return 0;}\n"
+    },
+    "expect": "incomplete",
+    "rules": [],
+    "context": "supported"
+  },
+  {
+    "id": "omitted-tu",
+    "files": {
+      "probe.c": "int probe(void){return 0;}\n",
+      "other.c": "int other(void){return 0;}\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "incomplete",
+    "rules": [],
+    "context": "supported"
+  },
+  {
+    "id": "omitted-header",
+    "files": {
+      "probe.c": "int probe(void){return 0;}\n",
+      "other.h": "int other(void);\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "incomplete",
+    "rules": [],
+    "context": "supported"
+  },
+  {
+    "id": "invalid-syntax",
+    "files": {
+      "probe.c": "invalid C syntax\n",
+      "compile_commands.json": "[\n  {\n    \"directory\": \".\",\n    \"file\": \"probe.c\",\n    \"arguments\": [\n      \"clang\",\n      \"-c\",\n      \"probe.c\"\n    ]\n  }\n]\n"
+    },
+    "expect": "incomplete",
+    "rules": [],
+    "context": "supported"
+  },
+  {
+    "id": "unsafe-flag",
+    "files": {
+      "probe.c": "int probe(void){return 0;}\n",
+      "compile_commands.json": "[{\"directory\": \".\", \"file\": \"probe.c\", \"arguments\": [\"clang\", \"-fplugin=not-allowed.so\", \"-c\", \"probe.c\"]}]"
+    },
+    "expect": "incomplete",
+    "rules": [],
+    "context": "supported"
+  },
+  {
+    "id": "absolute-host-path",
+    "files": {
+      "probe.c": "int probe(void){return 0;}\n",
+      "compile_commands.json": "[{\"directory\": \"/outside-input\", \"file\": \"probe.c\", \"arguments\": [\"clang\", \"-c\", \"probe.c\"]}]"
+    },
+    "expect": "incomplete",
+    "rules": [],
+    "context": "supported"
+  },
+  {
+    "id": "multiple-contexts",
+    "files": {
+      "probe.c": "int probe(void){return 0;}\n",
+      "compile_commands.json": "[{\"directory\": \".\", \"file\": \"probe.c\", \"arguments\": [\"clang\", \"-DCASE=1\", \"-c\", \"probe.c\"]}, {\"directory\": \".\", \"file\": \"probe.c\", \"arguments\": [\"clang\", \"-DCASE=2\", \"-c\", \"probe.c\"]}]"
+    },
+    "expect": "clean",
+    "rules": [],
+    "context": "supported"
+  }
+]

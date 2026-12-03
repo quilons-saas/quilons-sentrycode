@@ -42,11 +42,12 @@ type file struct {
 	Contexts int    `json:"contexts"`
 }
 type finding struct {
-	Rule   string `json:"ruleId"`
-	Path   string `json:"path"`
-	Line   int    `json:"line"`
-	Column int    `json:"column"`
-	TU     string `json:"translationUnit"`
+	Rule           string `json:"ruleId"`
+	DiagnosticType string `json:"diagnosticType"`
+	Path           string `json:"path"`
+	Line           int    `json:"line"`
+	Column         int    `json:"column"`
+	TU             string `json:"translationUnit"`
 }
 type report struct {
 	Schema   int       `json:"schemaVersion"`
@@ -415,6 +416,40 @@ func value(d *xml.Decoder, s xml.StartElement, depth int) (any, error) {
 		return nil, errors.New("unsupported plist type")
 	}
 }
+func diagnosticType(rule string, native any) string {
+	t, ok := native.(string)
+	if !ok {
+		return "unknown"
+	}
+	switch {
+	case rule == "core.NullDereference" && t == "Dereference of null pointer":
+		return "null-dereference"
+	case rule == "core.DivideZero" && t == "Division by zero":
+		return "divide-by-zero"
+	case rule == "unix.Malloc" && t == "Use-after-free":
+		return "use-after-free"
+	case rule == "unix.Malloc" && t == "Double free":
+		return "double-free"
+	case rule == "unix.Malloc" && t == "Memory leak":
+		return "memory-leak"
+	case rule == "cplusplus.NewDelete" && t == "Use-after-free":
+		return "use-after-free"
+	case rule == "cplusplus.NewDelete" && t == "Double free":
+		return "double-free"
+	case rule == "core.StackAddressEscape" && t == "Return of address to stack-allocated memory":
+		return "stack-address-escape"
+	case rule == "core.uninitialized.Branch" && t == "Branch condition evaluates to a garbage value":
+		return "uninitialized-branch"
+	case rule == "security.insecureAPI.gets" && t == "Potential buffer overflow in call to 'gets'":
+		return "unbounded-input"
+	case rule == "security.insecureAPI.strcpy" && t == "Potential insecure memory buffer bounds restriction in call 'strcpy'":
+		return "unbounded-string-copy"
+	case rule == "security.insecureAPI.DeprecatedOrUnsafeBufferHandling" && t == "Potential insecure memory buffer bounds restriction in call 'sprintf'":
+		return "unbounded-formatted-output"
+	}
+	return "unknown"
+}
+
 func decodePlist(b []byte, root, dir, tu string, inv map[string]*file) ([]finding, error) {
 	d := xml.NewDecoder(bytes.NewReader(b))
 	var m map[string]any
@@ -476,7 +511,7 @@ func decodePlist(b []byte, root, dir, tu string, inv map[string]*file) ([]findin
 		if e != nil || line > bytes.Count(b, []byte{'\n'})+1 {
 			return nil, errors.New("line outside file")
 		}
-		out = append(out, finding{rule, rel, line, col, tu})
+		out = append(out, finding{rule, diagnosticType(rule, r["type"]), rel, line, col, tu})
 	}
 	return out, nil
 }
@@ -497,7 +532,7 @@ func (c *capWriter) Write(p []byte) (int, error) {
 }
 
 // Make dependency output is data, never executed. Reject unrecognized dependency escaping.
-func depPaths(b []byte, root, dir, resource string, inv map[string]*file) ([]string, error) {
+func depPaths(b []byte, root, dir, resource string, inv map[string]*file, headers ...string) ([]string, error) {
 	s := strings.ReplaceAll(string(b), "\\\n", " ")
 	_, tail, ok := strings.Cut(s, ":")
 	if !ok {
@@ -539,6 +574,22 @@ func depPaths(b []byte, root, dir, resource string, inv map[string]*file) ([]str
 		if strings.HasPrefix(p, filepath.Join(resource, "include")+string(filepath.Separator)) {
 			continue
 		}
+		// Only the separately qualified, immutable header tree may supply system dependencies.
+		system := false
+		for _, h := range headers {
+			if filepath.IsAbs(p) && filepath.Clean(p) == p && strings.HasPrefix(p, h+string(filepath.Separator)) {
+				resolved, err := filepath.EvalSymlinks(p)
+				info, statErr := os.Stat(p)
+				if err != nil || statErr != nil || resolved != p || !info.Mode().IsRegular() {
+					return nil, errors.New("invalid controlled system header")
+				}
+				system = true
+				break
+			}
+		}
+		if system {
+			continue
+		}
 		p, e := resolve(root, dir, p)
 		if e != nil {
 			return nil, e
@@ -553,7 +604,7 @@ func depPaths(b []byte, root, dir, resource string, inv map[string]*file) ([]str
 	}
 	return paths, nil
 }
-func execute(ctx context.Context, binary, resource, root string, v invocation, inv map[string]*file) ([]finding, []string, error) {
+func execute(ctx context.Context, binary, resource, root string, v invocation, inv map[string]*file, headers ...string) ([]finding, []string, error) {
 	td, e := os.MkdirTemp("", "sc-clang-")
 	if e != nil {
 		return nil, nil, e
@@ -561,7 +612,24 @@ func execute(ctx context.Context, binary, resource, root string, v invocation, i
 	defer os.RemoveAll(td)
 	out := filepath.Join(td, "report.plist")
 	dep := filepath.Join(td, "deps.d")
-	args := []string{"--analyze", "-resource-dir", resource, "-nostdinc", "-isystem", filepath.Join(resource, "include"), "-Xanalyzer", "-analyzer-output=plist", "-Xanalyzer", "-analyzer-checker=" + strings.ReplaceAll(checkers, " ", ""), "-MD", "-MF", dep, "-MT", "proof", "-o", out}
+	args := []string{"--analyze", "-resource-dir", resource, "-nostdinc"}
+	// libc++ wrappers must precede Clang resource and C library headers.
+	cpp := filepath.Ext(v.source) != ".c"
+	for i := 0; i+1 < len(v.args); i++ {
+		if v.args[i] == "-x" && v.args[i+1] == "c++" {
+			cpp = true
+		}
+	}
+	for _, h := range headers {
+		if cpp {
+			args = append(args, "-isystem", filepath.Join(h, "c++", "v1"))
+		}
+	}
+	args = append(args, "-isystem", filepath.Join(resource, "include"))
+	for _, h := range headers {
+		args = append(args, "-isystem", h)
+	}
+	args = append(args, "-Xanalyzer", "-analyzer-output=plist-multi-file", "-Xanalyzer", "-analyzer-checker="+strings.ReplaceAll(checkers, " ", ""), "-MD", "-MF", dep, "-MT", "proof", "-o", out)
 	args = append(args, v.args...)
 	args = append(args, v.source)
 	cmd := exec.CommandContext(ctx, binary, args...)
@@ -593,7 +661,7 @@ func execute(ctx context.Context, binary, resource, root string, v invocation, i
 	if e != nil {
 		return nil, nil, e
 	}
-	paths, e := depPaths(b, root, v.dir, resource, inv)
+	paths, e := depPaths(b, root, v.dir, resource, inv, headers...)
 	if e != nil {
 		return nil, nil, e
 	}
@@ -610,7 +678,7 @@ func contains(a []string, s string) bool {
 	}
 	return false
 }
-func scan(ctx context.Context, binary, resource, root, expectedSHA, toolVersion string) (report, error) {
+func scan(ctx context.Context, binary, resource, root, expectedSHA, toolVersion string, headers ...string) (report, error) {
 	r := report{Schema: 1, Tool: "clang", Version: toolVersion, Binary: expectedSHA, Files: []file{}, Findings: []finding{}, Issues: []string{}}
 	h, e := digest(binary)
 	if e != nil || h != expectedSHA {
@@ -661,7 +729,7 @@ func scan(ctx context.Context, binary, resource, root, expectedSHA, toolVersion 
 				inv[rel].Reason = "unsupported compilation context"
 				continue
 			}
-			f, paths, e := execute(ctx, binary, resource, root, v, inv)
+			f, paths, e := execute(ctx, binary, resource, root, v, inv, headers...)
 			if e != nil {
 				failed[rel] = true
 				inv[rel].Reason = "native analyzer or context failed"
@@ -703,7 +771,7 @@ func main() {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 850*time.Second)
 	defer cancel()
-	r, e := scan(ctx, "/opt/clang/bin/clang", "/opt/clang/lib/clang/23", "/input", nativeSHA, version)
+	r, e := scan(ctx, "/opt/clang/bin/clang", "/opt/clang/lib/clang/23", "/input", nativeSHA, version, "/opt/clang/sysroot/include")
 	if e != nil {
 		fmt.Fprintln(os.Stderr, "controlled Clang worker failed:", e)
 		os.Exit(2)

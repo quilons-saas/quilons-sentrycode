@@ -1,0 +1,34 @@
+{
+  "fortify-headers": {
+    "L": "0BSD",
+    "P": "fortify-headers",
+    "V": "3.0.1-r2",
+    "c": "363be18be4b1f33af5a058990ba9b297e8fb547b",
+    "o": "fortify-headers",
+    "t": "1773403094"
+  },
+  "libc++-dev": {
+    "L": "Apache-2.0",
+    "P": "libc++-dev",
+    "V": "22.1.3-r0",
+    "c": "95b2a62e779cd08bbff8ba007557d7acd4ddc885",
+    "o": "llvm-runtimes",
+    "t": "1775657581"
+  },
+  "linux-headers": {
+    "L": "GPL-2.0-only",
+    "P": "linux-headers",
+    "V": "7.0.0-r1",
+    "c": "4568bf119fd5a67f5d895a2a68a1dcf8b7bfa606",
+    "o": "linux-headers",
+    "t": "1777471841"
+  },
+  "musl-dev": {
+    "L": "MIT",
+    "P": "musl-dev",
+    "V": "1.2.6-r3",
+    "c": "8f79d39391b46d6dbf1800fb68b8212a21d5ee2e",
+    "o": "musl",
+    "t": "1792597816"
+  }
+}

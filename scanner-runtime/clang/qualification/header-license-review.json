@@ -1,0 +1,19 @@
+{
+  "headerEvidenceSha256": "17768dfe23d014b9ee8a697e31c6af8576239178d4e2b9a00ddd879d200ab228",
+  "headerArchiveSha256": "fd87e6400cbc8f8063697d9f3912e2e8aa059d65a9c3cf8da8bd27975352673d",
+  "ownership": {
+    "musl-dev": 216,
+    "libc++-dev": 1679
+  },
+  "headerSpdxMarkers": {
+    "SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception": 1676
+  },
+  "libcxxPackageSupportTextWithoutInlineSpdx": [
+    "c++/v1/__cxx03/module.modulemap",
+    "c++/v1/libcxx.imp",
+    "c++/v1/module.modulemap"
+  ],
+  "muslSourceSha512": "1adad96eddb3a2eb0cacb3e363b0046568925fcdd75cf8b0503f2139df1f693d64730779ca0ce8131b7624ab2d37f4247bb1d3393c523de6e30d2b1d7732555c",
+  "muslRecipeChecksumMatch": true,
+  "noticeScope": "Installed exact package ownership, complete upstream copyright/license, pinned build recipes and exact payload; no GPL/LGPL/AGPL SPDX marker in header bytes; engineering evidence, not legal opinion. No external SDK or kernel header included."
+}

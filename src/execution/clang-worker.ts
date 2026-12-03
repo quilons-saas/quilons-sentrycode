@@ -1,16 +1,19 @@
 export const CLANG_WORKER = Object.freeze({
   "toolVersion": "23.1.6",
   "binarySha256": "6d93a53ad8e1f52e1f6a241126c71c580df8035de6424a4a9644231127f06ab0",
-  "bridgeSha256": "64b39be0ab6cf9c5420dca08659ca0884c1226b6e538ea5431473e87c1a93494",
-  "imageArchiveSha256": "b6d4d5c83bfabb96317ef97bf4ac26a61d9d7c156fab05a78348ab703d39f9f4",
-  "imageConfigDigest": "2c409089e58bb910b1571d79e638d8ad2d41705505fedeb517ab2d4dd8de25f4",
-  "imageDigest": "36590809dedaa682c639981c09e58cf4f7427a9702921b7f782385bc38240d2f",
-  "imageRef": "quilons-controlled-clang@sha256:36590809dedaa682c639981c09e58cf4f7427a9702921b7f782385bc38240d2f",
+  "bridgeSha256": "c185c14bca7d6b24e1327a969b0361a28ff5b0174b2b041f828f8620d8d6be36",
+  "imageArchiveSha256": "763999ecedcf902fe64c4777d20c788279b4b84e7440a813c26f579d29c551ee",
+  "imageConfigDigest": "76f2bc18c90700bd4f6d68f6a90681fd82e6a0355439be4f459eb04cd94c0aeb",
+  "imageDigest": "72794e768a4809199c323708de9e5fc2b285544473d5fe4174496255a04c4adc",
+  "imageRef": "quilons-controlled-clang@sha256:72794e768a4809199c323708de9e5fc2b285544473d5fe4174496255a04c4adc",
   "profileId": "clang",
-  "profileDigest": "777b6e0c9cbf784a20f6d6f23d04d683a9846353b7652f92c5cc9cf7fe4d9f5d",
-  "profileVersion": "s03-controlled-clang-23.1.6-r1",
-  "rulesIdentity": "clang-23.1.6:core,unix,security,cplusplus:6d93a53ad8e1f52e1f6a241126c71c580df8035de6424a4a9644231127f06ab0:64b39be0ab6cf9c5420dca08659ca0884c1226b6e538ea5431473e87c1a93494",
+  "profileDigest": "97fe66fdb0d43006eb75289522ad48551f73d3664935baa1cd9ee5077b714219",
+  "profileVersion": "s03-controlled-clang-23.1.6-r2",
+  "rulesIdentity": "clang-23.1.6:core,unix,security,cplusplus:6d93a53ad8e1f52e1f6a241126c71c580df8035de6424a4a9644231127f06ab0:c185c14bca7d6b24e1327a969b0361a28ff5b0174b2b041f828f8620d8d6be36:61f8a5190c956b81c0ad72cd47f3c2c518268b12bf954ddee8fb47133f331979",
   "output": "clang-report.json",
   "checkerGroups": "core,unix,security,cplusplus",
-  "payloadManifestSha256": "ad730009f3535b19f6fa5f61fc887f88879fae26f2958793923a6a8474dedbae"
-});
+  "payloadManifestSha256": "d37d2949481b6174155ef9ec8d68f05d103653bbf8b71ee35cfe5f37700f1c7e",
+  "severityMappingSha256": "61f8a5190c956b81c0ad72cd47f3c2c518268b12bf954ddee8fb47133f331979",
+  "controlledHeaderArchiveSha256": "fd87e6400cbc8f8063697d9f3912e2e8aa059d65a9c3cf8da8bd27975352673d"
+}
+);

@@ -1,7 +1,7 @@
 {
   "assets": [],
   "id": "clang",
-  "rulesIdentity": "clang-23.1.6:core,unix,security,cplusplus:6d93a53ad8e1f52e1f6a241126c71c580df8035de6424a4a9644231127f06ab0:64b39be0ab6cf9c5420dca08659ca0884c1226b6e538ea5431473e87c1a93494",
+  "rulesIdentity": "clang-23.1.6:core,unix,security,cplusplus:6d93a53ad8e1f52e1f6a241126c71c580df8035de6424a4a9644231127f06ab0:c185c14bca7d6b24e1327a969b0361a28ff5b0174b2b041f828f8620d8d6be36:61f8a5190c956b81c0ad72cd47f3c2c518268b12bf954ddee8fb47133f331979",
   "schemaVersion": 1,
   "steps": [
     {
@@ -11,12 +11,12 @@
       ],
       "args": [],
       "id": "clang",
-      "imageRef": "quilons-controlled-clang@sha256:36590809dedaa682c639981c09e58cf4f7427a9702921b7f782385bc38240d2f",
+      "imageRef": "quilons-controlled-clang@sha256:72794e768a4809199c323708de9e5fc2b285544473d5fe4174496255a04c4adc",
       "outputs": [
         "clang-report.json"
       ],
       "timeoutMs": 900000
     }
   ],
-  "version": "s03-controlled-clang-23.1.6-r1"
+  "version": "s03-controlled-clang-23.1.6-r2"
 }

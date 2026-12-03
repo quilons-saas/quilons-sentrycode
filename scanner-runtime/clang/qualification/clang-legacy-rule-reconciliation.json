@@ -1,0 +1,145 @@
+{
+  "scope": "six C/C++ rules in original 26-rule SAST catalogue",
+  "baseline": "24e872b3a64059dd3227767a2b21fddd2870bbf4",
+  "rows": [
+    {
+      "legacyRuleId": "c-system-call",
+      "languages": [
+        "c",
+        "cpp"
+      ],
+      "legacySeverity": "high",
+      "rationale": "system() invokes a shell and can enable command injection when input is untrusted.",
+      "remediation": "Avoid shell invocation; use a fixed executable and validated argument vector.",
+      "analysisKind": "lexical pattern; no source-to-sink proof",
+      "confidence": "pattern evidence; not proof of exploitability",
+      "legacySourceLine": "{ id: 'c-system-call', languages: ['c','cpp'], severity: 'high', pattern: /\\bsystem\\s*\\(/g, title: 'Shell command execution', description: 'system() invokes a shell and can enable command injection when input is untrusted.', remediation: 'Avoid shell invocation; use a fixed executable and validated argument vector.' },",
+      "localClang17ObservedPositiveCheckerIds": [],
+      "localClang17SafeCheckerIds": [],
+      "fixtureIds": [
+        "c-system-call-bad",
+        "c-system-call-safe"
+      ],
+      "disposition": "retain existing rule; no retirement or replacement authorized",
+      "pinnedClang23Qualification": "pending actual target report",
+      "limitations": "Header declarations can match the original lexical rule; native checker absence is not evidence that the underlying risk is absent."
+    },
+    {
+      "legacyRuleId": "c-gets",
+      "languages": [
+        "c",
+        "cpp"
+      ],
+      "legacySeverity": "critical",
+      "rationale": "gets() cannot bound input and can cause a buffer overflow.",
+      "remediation": "Use fgets or another bounded input API.",
+      "analysisKind": "lexical pattern; no source-to-sink proof",
+      "confidence": "pattern evidence; not proof of exploitability",
+      "legacySourceLine": "{ id: 'c-gets', languages: ['c','cpp'], severity: 'critical', pattern: /\\bgets\\s*\\(/g, title: 'Unbounded input with gets', description: 'gets() cannot bound input and can cause a buffer overflow.', remediation: 'Use fgets or another bounded input API.' },",
+      "localClang17ObservedPositiveCheckerIds": [
+        "security.insecureAPI.gets"
+      ],
+      "localClang17SafeCheckerIds": [],
+      "fixtureIds": [
+        "c-gets-bad",
+        "c-gets-safe"
+      ],
+      "disposition": "retain existing rule; no retirement or replacement authorized",
+      "pinnedClang23Qualification": "pending actual target report",
+      "limitations": "Header declarations can match the original lexical rule; native checker absence is not evidence that the underlying risk is absent."
+    },
+    {
+      "legacyRuleId": "c-strcpy",
+      "languages": [
+        "c",
+        "cpp"
+      ],
+      "legacySeverity": "high",
+      "rationale": "Unbounded string copy/concatenation can overflow destination buffers.",
+      "remediation": "Use a bounded API and validate destination capacity.",
+      "analysisKind": "lexical pattern; no source-to-sink proof",
+      "confidence": "pattern evidence; not proof of exploitability",
+      "legacySourceLine": "{ id: 'c-strcpy', languages: ['c','cpp'], severity: 'high', pattern: /\\b(?:strcpy|strcat)\\s*\\(/g, title: 'Unbounded C string copy', description: 'Unbounded string copy/concatenation can overflow destination buffers.', remediation: 'Use a bounded API and validate destination capacity.' },",
+      "localClang17ObservedPositiveCheckerIds": [
+        "security.insecureAPI.strcpy"
+      ],
+      "localClang17SafeCheckerIds": [],
+      "fixtureIds": [
+        "c-strcpy-bad",
+        "c-strcpy-safe"
+      ],
+      "disposition": "retain existing rule; no retirement or replacement authorized",
+      "pinnedClang23Qualification": "pending actual target report",
+      "limitations": "Header declarations can match the original lexical rule; native checker absence is not evidence that the underlying risk is absent."
+    },
+    {
+      "legacyRuleId": "c-sprintf",
+      "languages": [
+        "c",
+        "cpp"
+      ],
+      "legacySeverity": "high",
+      "rationale": "sprintf can overflow a destination buffer.",
+      "remediation": "Use snprintf with the actual destination size.",
+      "analysisKind": "lexical pattern; no source-to-sink proof",
+      "confidence": "pattern evidence; not proof of exploitability",
+      "legacySourceLine": "{ id: 'c-sprintf', languages: ['c','cpp'], severity: 'high', pattern: /\\bsprintf\\s*\\(/g, title: 'Unbounded formatted output', description: 'sprintf can overflow a destination buffer.', remediation: 'Use snprintf with the actual destination size.' },",
+      "localClang17ObservedPositiveCheckerIds": [
+        "security.insecureAPI.DeprecatedOrUnsafeBufferHandling"
+      ],
+      "localClang17SafeCheckerIds": [],
+      "fixtureIds": [
+        "c-sprintf-bad",
+        "c-sprintf-safe"
+      ],
+      "disposition": "retain existing rule; no retirement or replacement authorized",
+      "pinnedClang23Qualification": "pending actual target report",
+      "limitations": "Header declarations can match the original lexical rule; native checker absence is not evidence that the underlying risk is absent."
+    },
+    {
+      "legacyRuleId": "c-tmpnam",
+      "languages": [
+        "c",
+        "cpp"
+      ],
+      "legacySeverity": "high",
+      "rationale": "tmpnam is vulnerable to race conditions and predictable-name attacks.",
+      "remediation": "Use a securely created temporary file API.",
+      "analysisKind": "lexical pattern; no source-to-sink proof",
+      "confidence": "pattern evidence; not proof of exploitability",
+      "legacySourceLine": "{ id: 'c-tmpnam', languages: ['c','cpp'], severity: 'high', pattern: /\\btmpnam\\s*\\(/g, title: 'Insecure temporary file name', description: 'tmpnam is vulnerable to race conditions and predictable-name attacks.', remediation: 'Use a securely created temporary file API.' },",
+      "localClang17ObservedPositiveCheckerIds": [],
+      "localClang17SafeCheckerIds": [],
+      "fixtureIds": [
+        "c-tmpnam-bad",
+        "c-tmpnam-safe"
+      ],
+      "disposition": "retain existing rule; no retirement or replacement authorized",
+      "pinnedClang23Qualification": "pending actual target report",
+      "limitations": "Header declarations can match the original lexical rule; native checker absence is not evidence that the underlying risk is absent."
+    },
+    {
+      "legacyRuleId": "c-insecure-rand",
+      "languages": [
+        "c",
+        "cpp"
+      ],
+      "legacySeverity": "medium",
+      "rationale": "rand() is unsuitable for security-sensitive randomness.",
+      "remediation": "Use the platform cryptographic random-number generator.",
+      "analysisKind": "lexical pattern; no source-to-sink proof",
+      "confidence": "pattern evidence; not proof of exploitability",
+      "legacySourceLine": "{ id: 'c-insecure-rand', languages: ['c','cpp'], severity: 'medium', pattern: /\\brand\\s*\\(/g, title: 'Non-cryptographic randomness', description: 'rand() is unsuitable for security-sensitive randomness.', remediation: 'Use the platform cryptographic random-number generator.' },",
+      "localClang17ObservedPositiveCheckerIds": [],
+      "localClang17SafeCheckerIds": [],
+      "fixtureIds": [
+        "c-insecure-rand-bad",
+        "c-insecure-rand-safe"
+      ],
+      "disposition": "retain existing rule; no retirement or replacement authorized",
+      "pinnedClang23Qualification": "pending actual target report",
+      "limitations": "Header declarations can match the original lexical rule; native checker absence is not evidence that the underlying risk is absent."
+    }
+  ],
+  "remaining20Rules": "outside Clang-specific qualification; reconcile within S03"
+}
